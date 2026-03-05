@@ -1,1165 +1,1677 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PerpForge — Perpetual Futures on Bitcoin L1</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>veBTC Gauge — veTokenomics on Bitcoin L1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
-:root{--bg:#080B0F;--bg2:#0D1117;--bg3:#131920;--bg4:#1A2230;--bg5:#1F2937;--border:rgba(255,255,255,0.055);--border2:rgba(255,255,255,0.10);--text:#E6EAF0;--text2:#7A8499;--text3:#3D4A5C;--orange:#F7931A;--orange2:#FFB347;--og-dim:rgba(247,147,26,0.10);--og-glow:rgba(247,147,26,0.20);--green:#00C896;--green2:#00FFB2;--gn-dim:rgba(0,200,150,0.10);--red:#FF3D5A;--red2:#FF6B80;--rd-dim:rgba(255,61,90,0.10);--blue:#3B82F6;--moto:#FF6B35;--moto-dim:rgba(255,107,53,0.12);--pill:#A855F7;--pill-dim:rgba(168,85,247,0.12);--purple:#8B5CF6;--pu-dim:rgba(139,92,246,0.10);}
-*{box-sizing:border-box;margin:0;padding:0;}html{scroll-behavior:smooth;}
-body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
-::-webkit-scrollbar{width:3px;height:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
-::selection{background:var(--og-dim);color:var(--orange);}
+:root {
+  --bg: #05080C;
+  --bg2: #080C12;
+  --bg3: #0D1219;
+  --bg4: #111820;
+  --border: rgba(247,147,26,0.12);
+  --border2: rgba(255,255,255,0.06);
+  --orange: #F7931A;
+  --orange2: #FFB347;
+  --green: #00C896;
+  --red: #FF3D5A;
+  --blue: #3B82F6;
+  --purple: #8B5CF6;
+  --text: #E8EDF5;
+  --muted: #6B7A8D;
+  --muted2: #4A5568;
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:14px;
+  line-height:1.5;
+  min-height:100vh;
+  overflow-x:hidden;
+}
 
-.ticker{position:fixed;top:0;left:0;right:0;z-index:300;height:26px;background:linear-gradient(90deg,#1a0a00,var(--orange),#1a0a00);overflow:hidden;}
-.ticker-track{display:flex;animation:scroll 50s linear infinite;white-space:nowrap;}
-.tick{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;color:#000;padding:0 18px;height:26px;display:flex;align-items:center;gap:5px;border-right:1px solid rgba(0,0,0,.15);flex-shrink:0;}
-.tick .up{color:#003300;font-weight:700;}.tick .dn{color:#330000;font-weight:700;}
-@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+/* NOISE TEXTURE */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+  opacity:0.4;
+}
 
-nav{position:sticky;top:26px;z-index:200;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(8,11,15,0.94);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);}
-.nav-l{display:flex;align-items:center;gap:26px;}
-.logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text);}
-.logo-icon{width:28px;height:28px;background:var(--orange);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;}
-.logo-text{font-size:15px;font-weight:800;letter-spacing:-.03em;}
-.logo-text span{color:var(--orange);}
-.nav-links{display:flex;gap:3px;}
-.nl{padding:5px 11px;font-size:12px;font-weight:500;color:var(--text2);border-radius:6px;cursor:pointer;transition:all .15s;}
-.nl:hover,.nl.on{background:var(--bg3);color:var(--text);}
-.nav-r{display:flex;align-items:center;gap:9px;}
-.price-chip{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:5px 11px;}
-.pc-lbl{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;}
-.pc-val{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;}
-.pc-chg{font-family:'JetBrains Mono',monospace;font-size:9px;}
-.pc-chg.up{color:var(--green);}.pc-chg.dn{color:var(--red);}
-.blk{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);border:1px solid var(--border);padding:4px 9px;border-radius:6px;}
-.blk b{color:var(--green);}
-.btn-w{background:var(--orange);color:#000;border:none;padding:7px 16px;border-radius:7px;font-family:'Inter',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
-.btn-w:hover{background:var(--orange2);transform:translateY(-1px);}
-.btn-w.on{background:var(--gn-dim);color:var(--green);border:1px solid rgba(0,200,150,.3);}
+/* GRID BACKGROUND */
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(247,147,26,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(247,147,26,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
 
-.token-pills{display:flex;align-items:center;background:var(--bg2);border-bottom:1px solid var(--border);padding:7px 16px;gap:6px;overflow-x:auto;}
-.tp-lbl{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.12em;margin-right:4px;white-space:nowrap;}
-.tok-pill{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 10px;cursor:pointer;transition:all .2s;flex-shrink:0;}
-.tok-pill:hover{border-color:rgba(247,147,26,.3);}
-.tok-pill.btc-p{border-color:rgba(247,147,26,.25);}
-.tok-pill.moto-p{border-color:rgba(255,107,53,.25);}
-.tok-pill.pill-p{border-color:rgba(168,85,247,.25);}
-.tok-icon{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;flex-shrink:0;}
-.tok-icon.btc-i{background:linear-gradient(135deg,#F7931A,#FFB347);}
-.tok-icon.moto-i{background:linear-gradient(135deg,#FF6B35,#FF9A6C);}
-.tok-icon.pill-i{background:linear-gradient(135deg,#A855F7,#D8B4FE);}
-.tok-name{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;}
-.tok-price{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text2);}
-.tok-chg{font-family:'JetBrains Mono',monospace;font-size:8px;padding:1px 4px;border-radius:3px;}
-.tok-chg.up{background:var(--gn-dim);color:var(--green);}.tok-chg.dn{background:var(--rd-dim);color:var(--red);}
-.tok-sep{width:1px;height:14px;background:var(--border);margin:0 2px;flex-shrink:0;}
-.contract-tag{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0;}
+/* GLOW ORB */
+.glow-orb{
+  position:fixed;
+  width:600px;height:600px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(247,147,26,0.06) 0%, transparent 70%);
+  top:-200px;left:-100px;
+  pointer-events:none;
+  z-index:0;
+  animation:orbFloat 12s ease-in-out infinite;
+}
+.glow-orb2{
+  position:fixed;
+  width:400px;height:400px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(0,200,150,0.04) 0%, transparent 70%);
+  bottom:-100px;right:-100px;
+  pointer-events:none;
+  z-index:0;
+  animation:orbFloat 16s ease-in-out infinite reverse;
+}
+@keyframes orbFloat{
+  0%,100%{transform:translate(0,0)}
+  50%{transform:translate(30px,-30px)}
+}
 
-.stats-ribbon{display:flex;align-items:center;background:var(--bg2);border-bottom:1px solid var(--border);overflow-x:auto;}
-.sri{padding:10px 16px;border-right:1px solid var(--border);flex-shrink:0;}
-.sri-l{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px;}
-.sri-v{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;}
-.sri-v.green{color:var(--green);}.sri-v.orange{color:var(--orange);}.sri-v.purple{color:var(--purple);}.sri-v.moto{color:var(--moto);}.sri-v.pill{color:var(--pill);}
+/* LAYOUT */
+.container{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 20px}
 
-.app-grid{display:grid;grid-template-columns:1fr 330px;min-height:calc(100vh - 130px);}
-.main-col{background:var(--bg);display:flex;flex-direction:column;border-right:1px solid var(--border);}
-.side-col{background:var(--bg2);display:flex;flex-direction:column;overflow-y:auto;}
+/* ═══════════════ HEADER ═══════════════ */
+header{
+  background:rgba(5,8,12,0.92);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+}
+.header-inner{
+  display:flex;align-items:center;gap:20px;
+  height:56px;
+  padding:0 20px;
+  max-width:1400px;margin:0 auto;
+}
+.logo{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;
+  flex-shrink:0;
+}
+.logo-icon{
+  width:32px;height:32px;
+  background:linear-gradient(135deg,#F7931A,#FFB347);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;
+  box-shadow:0 0 20px rgba(247,147,26,0.4);
+}
+.logo-text{
+  font-family:var(--font-display);
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:1px;
+  color:var(--text);
+}
+.logo-text span{color:var(--orange)}
 
-.mkt-bar{display:flex;align-items:center;border-bottom:1px solid var(--border);height:50px;overflow-x:auto;}
-.mkt-pair{display:flex;align-items:center;gap:9px;padding:0 16px;height:100%;border-right:1px solid var(--border);cursor:pointer;transition:background .15s;flex-shrink:0;}
-.mkt-pair.on,.mkt-pair:hover{background:var(--bg3);}
-.mkt-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;}
-.mkt-icon.btc{background:linear-gradient(135deg,#F7931A,#FFB347);}
-.mkt-icon.eth{background:linear-gradient(135deg,#627EEA,#8FA4FF);}
-.mkt-icon.moto{background:linear-gradient(135deg,#FF6B35,#FF9A6C);}
-.mkt-icon.pill{background:linear-gradient(135deg,#A855F7,#D8B4FE);}
-.mkt-name{font-size:12px;font-weight:700;}
-.mkt-p{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text2);}
-.mkt-info{display:flex;align-items:center;flex:1;overflow:hidden;}
-.mi{padding:0 12px;border-right:1px solid var(--border);flex-shrink:0;}
-.mi-l{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;margin-bottom:2px;}
-.mi-v{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;}
-.mi-v.green{color:var(--green);}.mi-v.orange{color:var(--orange);}
+nav{display:flex;gap:2px;margin-left:10px}
+.nav-btn{
+  background:none;border:none;
+  color:var(--muted);
+  font-family:var(--font-display);
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:0.5px;
+  padding:6px 14px;
+  border-radius:6px;
+  cursor:pointer;
+  transition:all 0.2s;
+  text-transform:uppercase;
+}
+.nav-btn:hover,.nav-btn.active{color:var(--orange);background:rgba(247,147,26,0.08)}
 
-.chart-tbar{display:flex;align-items:center;gap:2px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--bg2);flex-wrap:wrap;}
-.ct{padding:3px 9px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);background:transparent;border:1px solid transparent;border-radius:5px;cursor:pointer;transition:all .15s;letter-spacing:.06em;}
-.ct:hover{background:var(--bg4);color:var(--text);}
-.ct.on{background:var(--bg4);color:var(--text);border-color:var(--border2);}
-.ct-sep{width:1px;height:14px;background:var(--border);margin:0 3px;}
+.header-stats{
+  display:flex;align-items:center;gap:16px;
+  margin-left:auto;
+  font-family:var(--font-mono);
+  font-size:11px;
+}
+.hstat{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.hstat-val{color:var(--text);font-weight:600}
+.hstat-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
 
-.chart-wrap{position:relative;flex:1;min-height:280px;}
-.chart-canvas{width:100%;height:100%;display:block;}
-.chart-ov{position:absolute;top:12px;left:14px;pointer-events:none;}
-.co-price{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;letter-spacing:-.03em;}
-.co-price.up{color:var(--green);}.co-price.dn{color:var(--red);}
-.co-meta{display:flex;align-items:center;gap:7px;margin-top:3px;}
-.co-chg{font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600;}
-.co-chg.up{background:var(--gn-dim);color:var(--green);}.co-chg.dn{background:var(--rd-dim);color:var(--red);}
-.co-time{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);}
-.tf-badge{font-family:'JetBrains Mono',monospace;font-size:8px;background:var(--bg4);color:var(--orange);padding:2px 6px;border-radius:3px;border:1px solid var(--border);}
+.connect-btn{
+  background:linear-gradient(135deg,rgba(247,147,26,0.15),rgba(247,147,26,0.08));
+  border:1px solid var(--orange);
+  color:var(--orange);
+  font-family:var(--font-display);
+  font-size:13px;
+  font-weight:700;
+  letter-spacing:0.5px;
+  padding:8px 18px;
+  border-radius:6px;
+  cursor:pointer;
+  transition:all 0.2s;
+  flex-shrink:0;
+}
+.connect-btn:hover{background:rgba(247,147,26,0.2);box-shadow:0 0 20px rgba(247,147,26,0.2)}
 
-.btm-tabs{display:flex;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
-.bt{padding:8px 16px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
-.bt:hover,.bt.on{color:var(--text);border-bottom-color:var(--orange);}
-.btm-body{min-height:140px;}
+/* ═══════════════ TICKER BAR ═══════════════ */
+.ticker-wrap{
+  background:rgba(8,12,18,0.95);
+  border-bottom:1px solid var(--border);
+  overflow:hidden;
+  height:32px;
+  display:flex;align-items:center;
+}
+.ticker-track{
+  display:flex;gap:0;
+  animation:tickerScroll 40s linear infinite;
+  white-space:nowrap;
+}
+.ticker-item{
+  display:flex;align-items:center;gap:8px;
+  padding:0 28px;
+  border-right:1px solid var(--border2);
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--muted);
+  flex-shrink:0;
+}
+.ticker-item .label{color:var(--muted2);text-transform:uppercase;font-size:10px;letter-spacing:0.5px}
+.ticker-item .val{color:var(--text);font-weight:600}
+.ticker-item .pos{color:var(--green)}
+.ticker-item .neg{color:var(--red)}
+@keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 
-.ptable{width:100%;border-collapse:collapse;}
-.ptable th{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;text-transform:uppercase;}
-.ptable td{font-family:'JetBrains Mono',monospace;font-size:10px;padding:7px 12px;border-bottom:1px solid var(--border);}
-.ptable tr:hover td{background:var(--bg3);}
-.pbadge{display:inline-flex;align-items:center;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700;}
-.pbadge.long{background:var(--gn-dim);color:var(--green);}.pbadge.short{background:var(--rd-dim);color:var(--red);}
-.close-btn{background:var(--bg4);color:var(--text2);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-size:9px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .15s;}
-.close-btn:hover{background:var(--red);color:#fff;border-color:transparent;}
+/* ═══════════════ HERO BAND ═══════════════ */
+.hero-band{
+  background:linear-gradient(180deg, rgba(247,147,26,0.04) 0%, transparent 100%);
+  border-bottom:1px solid var(--border);
+  padding:28px 20px 24px;
+}
+.hero-inner{
+  max-width:1400px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+.hero-title{
+  font-family:var(--font-display);
+  font-size:38px;
+  font-weight:800;
+  letter-spacing:2px;
+  line-height:1;
+  text-transform:uppercase;
+}
+.hero-title span{color:var(--orange)}
+.hero-subtitle{
+  color:var(--muted);
+  font-size:13px;
+  margin-top:6px;
+  font-family:var(--font-mono);
+  letter-spacing:0.3px;
+}
+.hero-stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+.hstat-box{
+  background:var(--bg2);
+  padding:14px 20px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.hstat-box .hl{font-family:var(--font-mono);font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+.hstat-box .hv{font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--text)}
+.hstat-box .hv span{font-size:12px;color:var(--orange);font-weight:500;margin-left:4px}
 
-.tp-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
-.tp-title{font-size:11px;font-weight:700;letter-spacing:.04em;}
-.side-toggle{display:flex;gap:2px;background:var(--bg3);border-radius:7px;padding:3px;}
-.st-btn{padding:5px 12px;font-size:11px;font-weight:700;border:none;border-radius:5px;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;}
-.st-btn.long{background:var(--gn-dim);color:var(--green);}
-.st-btn.long.on{background:var(--green);color:#000;}
-.st-btn.short{background:var(--rd-dim);color:var(--red);}
-.st-btn.short.on{background:var(--red);color:#fff;}
-.tp-body{padding:12px 14px;display:flex;flex-direction:column;gap:11px;flex-shrink:0;}
+/* ═══════════════ MAIN GRID ═══════════════ */
+.main-grid{
+  display:grid;
+  grid-template-columns:340px 1fr 300px;
+  gap:1px;
+  background:var(--border2);
+  min-height:calc(100vh - 180px);
+}
 
-.col-sel{display:flex;gap:3px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:3px;}
-.cs-tok{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 4px;border-radius:5px;cursor:pointer;border:none;background:transparent;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;color:var(--text2);transition:all .2s;}
-.cs-tok:hover{background:var(--bg4);color:var(--text);}
-.cs-tok.on.btc-s{background:var(--og-dim);color:var(--orange);border:1px solid rgba(247,147,26,.2);}
-.cs-tok.on.moto-s{background:var(--moto-dim);color:var(--moto);border:1px solid rgba(255,107,53,.2);}
-.cs-tok.on.pill-s{background:var(--pill-dim);color:var(--pill);border:1px solid rgba(168,85,247,.2);}
-.cs-ti{width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:900;flex-shrink:0;}
-.cs-ti.btc-i{background:linear-gradient(135deg,#F7931A,#FFB347);}
-.cs-ti.moto-i{background:linear-gradient(135deg,#FF6B35,#FF9A6C);}
-.cs-ti.pill-i{background:linear-gradient(135deg,#A855F7,#D8B4FE);}
+/* ═══════════════ PANELS ═══════════════ */
+.panel{background:var(--bg2);padding:0}
+.panel-header{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-title{
+  font-family:var(--font-display);
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:var(--text);
+}
+.panel-badge{
+  font-family:var(--font-mono);
+  font-size:10px;
+  padding:3px 8px;
+  border-radius:4px;
+  background:rgba(247,147,26,0.1);
+  color:var(--orange);
+  border:1px solid rgba(247,147,26,0.2);
+  letter-spacing:0.3px;
+}
+.panel-badge.green{background:rgba(0,200,150,0.1);color:var(--green);border-color:rgba(0,200,150,0.2)}
 
-.ot-bar{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:3px;}
-.ot{flex:1;padding:5px;font-size:10px;font-weight:600;border:none;border-radius:4px;cursor:pointer;background:transparent;color:var(--text2);font-family:'Inter',sans-serif;transition:all .15s;}
-.ot.on{background:var(--bg4);color:var(--text);}
+/* ═══════════════ TABS ═══════════════ */
+.tabs{
+  display:flex;
+  border-bottom:1px solid var(--border2);
+}
+.tab{
+  flex:1;
+  background:none;border:none;
+  color:var(--muted);
+  font-family:var(--font-display);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:0.5px;
+  text-transform:uppercase;
+  padding:12px 8px;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:all 0.2s;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
 
-.f{display:flex;flex-direction:column;gap:5px;}
-.fl{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.08em;}
-.fl .r{color:var(--orange);}
-.fi{display:flex;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;gap:7px;transition:border-color .2s;}
-.fi:focus-within{border-color:rgba(247,147,26,.3);}
-.fi input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;}
-.fi input::placeholder{color:var(--text3);}
-.fsym{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;color:var(--orange);}
-.fsym.moto-c{color:var(--moto);}.fsym.pill-c{color:var(--pill);}
-.fmx{background:var(--og-dim);color:var(--orange);border:1px solid rgba(247,147,26,.2);font-family:'JetBrains Mono',monospace;font-size:8px;padding:2px 6px;border-radius:3px;cursor:pointer;}
+/* ═══════════════ TAB CONTENT ═══════════════ */
+.tab-content{display:none;padding:20px}
+.tab-content.active{display:block}
 
-.lev-w{display:flex;flex-direction:column;gap:6px;}
-.lev-top{display:flex;justify-content:space-between;}
-.lev-lbl{font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:.08em;}
-.lev-n{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--orange);}
-.lev-s{width:100%;-webkit-appearance:none;appearance:none;height:3px;border-radius:2px;background:var(--bg4);outline:none;cursor:pointer;}
-.lev-s::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--orange);cursor:pointer;border:2px solid var(--bg);}
-.lev-ms{display:flex;justify-content:space-between;}
-.lev-m{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);cursor:pointer;}
-.lev-m:hover{color:var(--orange);}
+/* ═══════════════ FORM ELEMENTS ═══════════════ */
+.field{margin-bottom:16px}
+.field-label{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.8px;
+  color:var(--muted);
+  margin-bottom:6px;
+  display:flex;justify-content:space-between;
+}
+.field-label span{color:var(--muted2)}
 
-.info-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 11px;}
-.ir{display:flex;justify-content:space-between;align-items:center;padding:3px 0;}
-.ir+.ir{border-top:1px solid var(--border);}
-.ik{font-size:10px;color:var(--text2);}
-.iv{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;}
-.iv.green{color:var(--green);}.iv.red{color:var(--red);}.iv.orange{color:var(--orange);}.iv.purple{color:var(--purple);}.iv.moto{color:var(--moto);}.iv.pill{color:var(--pill);}
+.input-wrap{position:relative}
+.input{
+  width:100%;
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  color:var(--text);
+  font-family:var(--font-mono);
+  font-size:16px;
+  font-weight:600;
+  padding:12px 56px 12px 14px;
+  outline:none;
+  transition:border-color 0.2s;
+}
+.input:focus{border-color:rgba(247,147,26,0.4)}
+.input-unit{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--orange);font-weight:600;
+}
+.input-max{
+  position:absolute;right:46px;top:50%;transform:translateY(-50%);
+  font-size:10px;font-family:var(--font-mono);
+  color:var(--muted);cursor:pointer;
+  background:var(--bg4);border:1px solid var(--border2);
+  padding:2px 6px;border-radius:4px;
+  transition:all 0.2s;
+}
+.input-max:hover{color:var(--orange);border-color:var(--orange)}
 
-.liq-box{background:rgba(255,61,90,.05);border:1px solid rgba(255,61,90,.15);border-radius:7px;padding:7px 11px;display:flex;justify-content:space-between;align-items:center;}
-.lb-l{font-size:10px;color:var(--red2);}
-.lb-v{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--red);}
+/* DURATION SLIDER */
+.slider-wrap{margin-top:8px}
+.slider{
+  width:100%;-webkit-appearance:none;appearance:none;
+  height:4px;border-radius:2px;outline:none;cursor:pointer;
+  background:linear-gradient(to right, var(--orange) 0%, var(--orange) var(--val,40%), var(--bg4) var(--val,40%), var(--bg4) 100%);
+  transition:background 0.1s;
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--orange);border:2px solid var(--bg);
+  box-shadow:0 0 8px rgba(247,147,26,0.5);cursor:pointer;
+}
+.slider-labels{
+  display:flex;justify-content:space-between;
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--muted2);margin-top:4px;
+}
 
-.exec{width:100%;padding:12px;border:none;border-radius:9px;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;}
-.exec.long{background:var(--green);color:#000;}
-.exec.long:hover{background:var(--green2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,200,150,.25);}
-.exec.short{background:var(--red);color:#fff;}
-.exec.short:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,61,90,.25);}
-.exec:disabled{opacity:.3;cursor:not-allowed;transform:none;}
+/* DURATION PRESETS */
+.presets{display:flex;gap:6px;margin-top:8px}
+.preset{
+  flex:1;background:var(--bg3);border:1px solid var(--border2);
+  color:var(--muted);font-family:var(--font-mono);font-size:10px;
+  font-weight:600;padding:6px 4px;border-radius:6px;
+  cursor:pointer;text-align:center;transition:all 0.2s;
+}
+.preset:hover{color:var(--text);border-color:var(--border)}
+.preset.active{color:var(--orange);border-color:var(--orange);background:rgba(247,147,26,0.08)}
 
-.ob-section{border-top:1px solid var(--border);flex-shrink:0;}
-.ob-head-row{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.ob-title{font-size:10px;font-weight:600;color:var(--text2);letter-spacing:.04em;}
-.ob-cols{display:grid;grid-template-columns:1fr 1fr 1fr;padding:4px 12px 2px;}
-.ob-col{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;}
-.ob-r{display:grid;grid-template-columns:1fr 1fr 1fr;padding:2px 12px;position:relative;cursor:pointer;}
-.ob-r:hover{background:var(--bg4);}
-.ob-bar{position:absolute;right:0;top:0;bottom:0;opacity:.1;z-index:0;}
-.ob-bar.a{background:var(--red);}.ob-bar.b{background:var(--green);}
-.ob-r span{font-family:'JetBrains Mono',monospace;font-size:10px;position:relative;z-index:1;}
-.ob-r span.a{color:var(--red);}.ob-r span.b{color:var(--green);}
-.ob-r span.q{color:var(--text2);}
-.ob-mid-row{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;background:var(--bg3);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
-.ob-mid-p{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;}
-.ob-mid-p.up{color:var(--green);}.ob-mid-p.dn{color:var(--red);}
-.ob-spr{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);}
+/* PREVIEW CARD */
+.preview-card{
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px;
+  margin:16px 0;
+}
+.preview-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:5px 0;
+}
+.preview-row:not(:last-child){border-bottom:1px solid var(--border2)}
+.preview-row .pk{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.preview-row .pv{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text)}
+.preview-row .pv.orange{color:var(--orange)}
+.preview-row .pv.green{color:var(--green)}
 
-.tf-section{border-top:1px solid var(--border);flex:1;}
-.tf-body{max-height:180px;overflow-y:auto;}
-.tf-cols{display:grid;grid-template-columns:1fr 1fr 1fr;padding:4px 12px 2px;}
-.tf-col{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;}
-.tf-row{display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px 12px;animation:fi .3s ease;}
-@keyframes fi{from{opacity:0;background:rgba(247,147,26,.04)}to{opacity:1;background:transparent}}
-.tf-row span{font-family:'JetBrains Mono',monospace;font-size:10px;}
-.tf-row .buy{color:var(--green);}.tf-row .sell{color:var(--red);}.tf-row .g{color:var(--text3);}
+/* POWER RING */
+.power-ring-wrap{
+  display:flex;align-items:center;gap:16px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:14px;margin-bottom:16px;
+}
+.ring-container{position:relative;width:72px;height:72px;flex-shrink:0}
+.ring-svg{width:72px;height:72px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--bg4);stroke-width:6}
+.ring-fill{fill:none;stroke:var(--orange);stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:195;stroke-dashoffset:195;
+  transition:stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1);
+  filter:drop-shadow(0 0 4px rgba(247,147,26,0.5));}
+.ring-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.ring-pct{font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--orange)}
+.ring-lbl{font-family:var(--font-mono);font-size:8px;color:var(--muted);text-transform:uppercase}
+.ring-info{flex:1}
+.ring-info .ri-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:0.5px;margin-bottom:6px}
+.ring-info .ri-row{display:flex;justify-content:space-between;margin-bottom:3px}
+.ring-info .ri-row .rk{font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+.ring-info .ri-row .rv{font-family:var(--font-mono);font-size:11px;font-weight:600}
 
-.tok-cards{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-top:1px solid var(--border);}
-.tok-card{background:var(--bg2);padding:10px 12px;}
-.tc-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
-.tc-ico{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;}
-.tc-ico.moto-i{background:linear-gradient(135deg,#FF6B35,#FF9A6C);}
-.tc-ico.pill-i{background:linear-gradient(135deg,#A855F7,#D8B4FE);}
-.tc-name{font-size:11px;font-weight:700;}
-.tc-rows{display:flex;flex-direction:column;gap:2px;}
-.tc-row{display:flex;justify-content:space-between;}
-.tc-l{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);}
-.tc-v{font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:600;}
-.tc-v.moto{color:var(--moto);}.tc-v.pill{color:var(--pill);}
+/* LOCK TIMELINE */
+.lock-timeline{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:14px;margin-bottom:16px;
+}
+.tl-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.tl-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-bottom:6px}
+.tl-fill{height:100%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:3px;width:0%;transition:width 0.8s ease}
+.tl-ends{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:9px;color:var(--muted2)}
 
-.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;color:var(--text3);}
-.empty-i{font-size:24px;margin-bottom:8px;opacity:.4;}
-.empty-t{font-size:10px;text-align:center;line-height:1.6;}
+/* PRIMARY BTN */
+.btn-primary{
+  width:100%;
+  background:linear-gradient(135deg,var(--orange),#E8820A);
+  border:none;color:#000;
+  font-family:var(--font-display);
+  font-size:15px;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;
+  padding:14px;border-radius:8px;
+  cursor:pointer;transition:all 0.2s;
+  margin-top:4px;
+  position:relative;overflow:hidden;
+}
+.btn-primary::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent,rgba(255,255,255,0.1));
+  opacity:0;transition:opacity 0.2s;
+}
+.btn-primary:hover::after{opacity:1}
+.btn-primary:hover{box-shadow:0 0 30px rgba(247,147,26,0.4);transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none}
 
-.page{display:none;}.page.on{display:block;}
+.btn-secondary{
+  width:100%;background:var(--bg3);
+  border:1px solid var(--border2);
+  color:var(--text);
+  font-family:var(--font-display);
+  font-size:14px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;
+  padding:12px;border-radius:8px;
+  cursor:pointer;transition:all 0.2s;margin-top:8px;
+}
+.btn-secondary:hover{border-color:var(--border);background:var(--bg4)}
 
-.hero-wrap{max-width:1080px;margin:0 auto;padding:52px 24px 36px;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;}
-.h-tag{display:inline-flex;align-items:center;gap:7px;background:var(--og-dim);border:1px solid rgba(247,147,26,.2);border-radius:100px;padding:4px 12px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--orange);letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px;}
-.h-dot{width:5px;height:5px;border-radius:50%;background:var(--orange);animation:blink 1.4s infinite;}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
-.hero h1{font-size:46px;font-weight:800;line-height:1.04;letter-spacing:-.04em;margin-bottom:14px;}
-.hero h1 em{font-style:normal;color:var(--orange);}
-.hero-sub{font-size:13px;color:var(--text2);line-height:1.75;margin-bottom:24px;}
-.hero-btns{display:flex;gap:9px;}
-.btn-p{background:var(--orange);color:#000;border:none;padding:10px 20px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
-.btn-p:hover{background:var(--orange2);transform:translateY(-2px);}
-.btn-g{background:transparent;color:var(--text);border:1px solid var(--border2);padding:10px 20px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;}
-.btn-g:hover{border-color:var(--orange);color:var(--orange);}
-.hero-metrics{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.hm{background:var(--bg2);padding:18px;}
-.hm-l{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;}
-.hm-v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-.03em;}
-.hm-v.orange{color:var(--orange);}.hm-v.green{color:var(--green);}.hm-v.moto{color:var(--moto);}.hm-v.pill{color:var(--pill);}
-.hm-s{font-size:10px;color:var(--text3);margin-top:2px;}
+.btn-danger{
+  width:100%;background:transparent;
+  border:1px solid var(--red);color:var(--red);
+  font-family:var(--font-display);font-size:14px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;
+  padding:12px;border-radius:8px;
+  cursor:pointer;transition:all 0.2s;margin-top:8px;
+}
+.btn-danger:hover{background:rgba(255,61,90,0.1);box-shadow:0 0 20px rgba(255,61,90,0.2)}
 
-.feat-wrap{max-width:1080px;margin:0 auto;padding:0 24px 52px;}
-.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
-.sec-lbl{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;white-space:nowrap;}
-.sec-line{flex:1;height:1px;background:var(--border);}
-.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
-.fc{background:var(--bg2);padding:20px 16px;}
-.fc-n{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--orange);letter-spacing:.12em;margin-bottom:8px;}
-.fc-n.moto-c{color:var(--moto);}.fc-n.pill-c{color:var(--pill);}
-.fc-i{font-size:22px;margin-bottom:9px;}
-.fc-t{font-size:13px;font-weight:700;margin-bottom:6px;}
-.fc-d{font-size:11px;color:var(--text2);line-height:1.65;}
+/* ═══════════════ GAUGES ═══════════════ */
+.gauge-list{padding:16px 20px}
 
-.lp-wrap{max-width:1080px;margin:0 auto;padding:40px 24px 52px;}
-.lp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
-.lp-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:20px;}
-.lpc-i{font-size:22px;margin-bottom:9px;}
-.lpc-t{font-size:14px;font-weight:700;margin-bottom:6px;}
-.lpc-d{font-size:11px;color:var(--text2);line-height:1.65;margin-bottom:12px;}
-.lpc-v{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;}
-.lpc-v.green{color:var(--green);}.lpc-v.orange{color:var(--orange);}.lpc-v.purple{color:var(--purple);}
-.lpc-s{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.12em;margin-top:3px;}
-.lp-forms{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.lp-form{background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:18px;display:flex;flex-direction:column;gap:11px;}
-.lp-form-title{font-size:12px;font-weight:700;}
-.lp-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:3px;}
-.lpt{flex:1;padding:5px;font-size:10px;font-weight:600;border:none;border-radius:4px;cursor:pointer;background:transparent;color:var(--text2);font-family:'Inter',sans-serif;transition:all .15s;}
-.lpt.on{background:var(--bg4);color:var(--text);}
+.gauge-card{
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  border-radius:10px;
+  padding:16px;
+  margin-bottom:10px;
+  transition:all 0.2s;
+  position:relative;
+  overflow:hidden;
+}
+.gauge-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--orange);opacity:0;transition:opacity 0.2s;
+}
+.gauge-card:hover{border-color:var(--border);transform:translateX(2px)}
+.gauge-card:hover::before{opacity:1}
+.gauge-card.top-gauge{border-color:rgba(247,147,26,0.25)}
+.gauge-card.top-gauge::before{opacity:1}
 
-.lb-wrap{max-width:860px;margin:0 auto;padding:40px 24px;}
-.lb-table{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.gauge-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.gauge-id{
+  font-family:var(--font-display);font-size:20px;font-weight:800;
+  color:var(--muted2);width:32px;
+}
+.gauge-name{
+  font-family:var(--font-display);font-size:15px;font-weight:700;
+  letter-spacing:0.3px;
+}
+.gauge-name small{font-family:var(--font-mono);font-size:10px;color:var(--muted);display:block;font-weight:400;letter-spacing:0}
+.bribe-badge{
+  font-family:var(--font-mono);font-size:11px;font-weight:600;
+  padding:4px 10px;border-radius:6px;
+  background:rgba(0,200,150,0.1);color:var(--green);
+  border:1px solid rgba(0,200,150,0.2);
+}
+.bribe-badge.hot{background:rgba(247,147,26,0.12);color:var(--orange);border-color:rgba(247,147,26,0.25)}
 
-.cs-bar{background:var(--bg2);border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
-.cs-inner{max-width:1200px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
-.cs-it{display:flex;align-items:center;gap:6px;}
-.cs-l{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;}
-.cs-v{font-family:'JetBrains Mono',monospace;font-size:10px;}
-.cs-v.orange{color:var(--orange);cursor:pointer;}.cs-v.orange:hover{text-decoration:underline;}
-.cs-v.green{color:var(--green);}.cs-v.moto{color:var(--moto);}.cs-v.pill{color:var(--pill);}
-.cs-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.4s infinite;}
+.vote-bar-wrap{margin-bottom:12px}
+.vote-bar-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;margin-bottom:4px}
+.vote-bar-labels .vbl-k{color:var(--muted)}
+.vote-bar-labels .vbl-v{color:var(--text);font-weight:600}
+.vote-bar{height:5px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.vote-bar-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--orange),var(--orange2));
+  border-radius:2px;
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+}
+.vote-bar.bribe .vote-bar-fill{background:linear-gradient(90deg,var(--green),#00E5AC)}
 
-footer{border-top:1px solid var(--border);padding:16px 24px;display:flex;justify-content:space-between;align-items:center;}
-.fb{font-size:11px;font-weight:700;color:var(--text3);}
-.fb span{color:var(--orange);}
-.fls{display:flex;gap:16px;}
-.fl-a{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);text-decoration:none;letter-spacing:.06em;transition:color .2s;}
-.fl-a:hover{color:var(--orange);}
+.gauge-footer{
+  display:flex;align-items:center;gap:8px;
+}
+.gauge-vote-input{
+  flex:1;
+  background:var(--bg4);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  color:var(--text);
+  font-family:var(--font-mono);font-size:13px;font-weight:600;
+  padding:8px 10px;outline:none;
+  transition:border-color 0.2s;
+}
+.gauge-vote-input:focus{border-color:rgba(247,147,26,0.4)}
+.gauge-vote-btn{
+  background:rgba(247,147,26,0.1);
+  border:1px solid rgba(247,147,26,0.25);
+  color:var(--orange);
+  font-family:var(--font-display);font-size:12px;font-weight:700;
+  padding:8px 14px;border-radius:6px;cursor:pointer;
+  transition:all 0.2s;white-space:nowrap;
+}
+.gauge-vote-btn:hover{background:rgba(247,147,26,0.2);box-shadow:0 0 12px rgba(247,147,26,0.2)}
 
-.toasts{position:fixed;bottom:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:6px;}
-.toast{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:9px 13px;display:flex;align-items:center;gap:8px;max-width:300px;box-shadow:0 8px 28px rgba(0,0,0,.7);animation:ti .3s ease;}
-.toast.ok{border-color:rgba(0,200,150,.25);}.toast.err{border-color:rgba(255,61,90,.25);}.toast.info{border-color:rgba(247,147,26,.25);}
-.t-i{font-size:12px;}.t-m{font-size:11px;line-height:1.45;}
-@keyframes ti{from{transform:translateX(26px);opacity:0}to{transform:none;opacity:1}}
+.gauge-actions{display:flex;gap:6px;margin-top:8px}
+.gauge-bribe-btn{
+  flex:1;background:rgba(0,200,150,0.06);
+  border:1px solid rgba(0,200,150,0.15);
+  color:var(--green);
+  font-family:var(--font-display);font-size:11px;font-weight:700;
+  padding:7px;border-radius:6px;cursor:pointer;
+  transition:all 0.2s;letter-spacing:0.3px;
+}
+.gauge-bribe-btn:hover{background:rgba(0,200,150,0.12);box-shadow:0 0 10px rgba(0,200,150,0.15)}
+.gauge-claim-btn{
+  flex:1;background:rgba(59,130,246,0.06);
+  border:1px solid rgba(59,130,246,0.15);
+  color:var(--blue);
+  font-family:var(--font-display);font-size:11px;font-weight:700;
+  padding:7px;border-radius:6px;cursor:pointer;
+  transition:all 0.2s;letter-spacing:0.3px;
+}
+.gauge-claim-btn:hover{background:rgba(59,130,246,0.12)}
 
-@media(max-width:960px){.app-grid{grid-template-columns:1fr;}.hero-wrap{grid-template-columns:1fr;}.feat-grid{grid-template-columns:1fr 1fr;}.lp-cards{grid-template-columns:1fr;}.lp-forms{grid-template-columns:1fr;}.tok-cards{grid-template-columns:1fr;}}
+.create-gauge-wrap{
+  padding:16px 20px;
+  border-top:1px solid var(--border2);
+}
+.create-gauge-btn{
+  width:100%;background:transparent;
+  border:1px dashed var(--border);
+  color:var(--muted);
+  font-family:var(--font-display);font-size:13px;font-weight:600;
+  letter-spacing:0.5px;text-transform:uppercase;
+  padding:12px;border-radius:8px;
+  cursor:pointer;transition:all 0.2s;
+}
+.create-gauge-btn:hover{border-color:rgba(247,147,26,0.3);color:var(--orange)}
+
+/* ═══════════════ RIGHT PANEL ═══════════════ */
+.right-panel-section{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border2);
+}
+.section-title{
+  font-family:var(--font-display);font-size:12px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;color:var(--muted);
+  margin-bottom:12px;
+}
+
+.stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:6px 0;
+}
+.stat-row:not(:last-child){border-bottom:1px solid rgba(255,255,255,0.03)}
+.stat-row .sk{font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+.stat-row .sv{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--text)}
+.stat-row .sv.orange{color:var(--orange)}
+.stat-row .sv.green{color:var(--green)}
+.stat-row .sv.red{color:var(--red)}
+
+/* MY POSITION */
+.no-pos{
+  text-align:center;padding:24px 0;
+  color:var(--muted);font-size:12px;font-family:var(--font-mono);
+}
+.no-pos .np-icon{font-size:28px;margin-bottom:8px;opacity:0.4}
+
+.pos-card{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:14px;margin-bottom:10px;
+}
+.pos-card-title{
+  font-family:var(--font-display);font-size:12px;font-weight:700;
+  letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);
+  margin-bottom:10px;
+}
+
+/* EPOCH COUNTDOWN */
+.epoch-card{
+  background:linear-gradient(135deg,rgba(139,92,246,0.08),rgba(247,147,26,0.05));
+  border:1px solid rgba(139,92,246,0.2);
+  border-radius:10px;padding:14px;
+  margin:0 20px 16px;
+}
+.epoch-title{font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--purple);margin-bottom:8px}
+.epoch-timer{
+  display:flex;gap:8px;justify-content:center;
+  font-family:var(--font-mono);
+}
+.epoch-unit{text-align:center}
+.epoch-num{font-size:22px;font-weight:700;color:var(--text);line-height:1;display:block}
+.epoch-lbl{font-size:9px;color:var(--muted);text-transform:uppercase}
+
+/* CONTRACT PILL */
+.contract-pill{
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:8px;padding:10px 14px;
+  font-family:var(--font-mono);font-size:11px;
+  cursor:pointer;transition:all 0.2s;
+  margin:0 20px 12px;
+}
+.contract-pill:hover{border-color:var(--border)}
+.contract-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;box-shadow:0 0 6px var(--green)}
+.contract-addr{color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.contract-copy{color:var(--muted2);font-size:12px;flex-shrink:0}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:10px;padding:14px 18px;
+  font-family:var(--font-mono);font-size:12px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  transform:translateY(80px);opacity:0;
+  transition:all 0.3s cubic-bezier(.34,1.56,.64,1);
+  z-index:9999;max-width:320px;
+}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-title{font-weight:700;color:var(--text);margin-bottom:4px}
+.toast-msg{color:var(--muted);font-size:11px}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  z-index:200;opacity:0;pointer-events:none;
+  transition:opacity 0.2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:24px;
+  width:100%;max-width:400px;
+  transform:scale(0.95);transition:transform 0.2s;
+}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal-title{
+  font-family:var(--font-display);font-size:18px;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;margin-bottom:16px;
+}
+.modal-close{
+  float:right;background:none;border:none;color:var(--muted);
+  font-size:18px;cursor:pointer;margin-top:-2px;
+}
+.modal-close:hover{color:var(--text)}
+
+/* FOOTER */
+footer{
+  background:var(--bg2);border-top:1px solid var(--border2);
+  padding:20px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;
+}
+.footer-left{
+  font-family:var(--font-mono);font-size:11px;color:var(--muted);
+}
+.footer-left span{color:var(--orange)}
+.footer-links{display:flex;gap:20px}
+.footer-links a{
+  font-family:var(--font-mono);font-size:11px;color:var(--muted);
+  text-decoration:none;transition:color 0.2s;
+}
+.footer-links a:hover{color:var(--text)}
+
+/* VOTE ALLOCATION TOTAL */
+.alloc-total{
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:8px;padding:10px 14px;
+  margin:0 20px 12px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.at-label{font-family:var(--font-mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px}
+.at-val{font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--text)}
+.at-bar{height:3px;background:var(--bg4);border-radius:2px;margin-top:6px;overflow:hidden}
+.at-fill{height:100%;background:var(--orange);width:0%;transition:width 0.4s ease;border-radius:2px}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.gauge-card{animation:fadeUp 0.4s ease both}
+.gauge-card:nth-child(1){animation-delay:0.05s}
+.gauge-card:nth-child(2){animation-delay:0.1s}
+.gauge-card:nth-child(3){animation-delay:0.15s}
+.gauge-card:nth-child(4){animation-delay:0.2s}
+
+/* NUMBER FLASH */
+@keyframes numFlash{0%{color:var(--orange)}100%{color:var(--text)}}
+.flashing{animation:numFlash 0.6s ease}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .main-grid{grid-template-columns:320px 1fr;grid-template-rows:auto auto}
+  .panel.right-panel{grid-column:1;grid-row:3}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:768px){
+  .main-grid{grid-template-columns:1fr}
+  .hero-inner{flex-direction:column;align-items:flex-start}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .header-stats{display:none}
+}
 </style>
 </head>
 <body>
 
-<div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+<div class="glow-orb"></div>
+<div class="glow-orb2"></div>
 
-<nav>
-  <div class="nav-l">
-    <a class="logo" href="#"><div class="logo-icon">⚡</div><div class="logo-text">Perp<span>Forge</span></div></a>
-    <div class="nav-links">
-      <div class="nl on" onclick="showPage('trade',this)">Trade</div>
-      <div class="nl" onclick="showPage('liquidity',this)">Liquidity</div>
-      <div class="nl" onclick="showPage('leaderboard',this)">Leaderboard</div>
-      <div class="nl" onclick="showPage('about',this)">About</div>
+<!-- ═══════════════ HEADER ═══════════════ -->
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">ve<span>BTC</span> Gauge</div>
+    </a>
+    <nav>
+      <button class="nav-btn active" onclick="switchNav(this,'lock-section')">Lock</button>
+      <button class="nav-btn" onclick="switchNav(this,'gauges-section')">Gauges</button>
+      <button class="nav-btn" onclick="switchNav(this,'bribes-section')">Bribes</button>
+      <button class="nav-btn" onclick="switchNav(this,'stats-section')">Analytics</button>
+    </nav>
+    <div class="header-stats">
+      <div class="hstat">
+        <div class="hstat-dot"></div>
+        <span class="label">BTC</span>
+        <span class="hstat-val" id="btc-price">$84,231</span>
+      </div>
+      <div class="hstat">
+        <span class="label">BLOCK</span>
+        <span class="hstat-val" id="block-num">878,241</span>
+      </div>
+      <div class="hstat">
+        <span class="label">CONTRACT</span>
+        <span class="hstat-val" style="color:var(--orange)">opt1sqq...chl2zh</span>
+      </div>
     </div>
+    <button class="connect-btn" id="connect-btn" onclick="connectWallet()">CONNECT WALLET</button>
   </div>
-  <div class="nav-r">
-    <div class="price-chip">
-      <div><div class="pc-lbl">BTC/USDT</div><div class="pc-val" id="navP">$84,231.50</div></div>
-      <div class="pc-chg up" id="navC">+2.34%</div>
-    </div>
-    <div class="blk">BLOCK <b id="navB">878,241</b></div>
-    <button class="btn-w" id="walletBtn" onclick="connectWallet()">CONNECT WALLET</button>
+</header>
+
+<!-- ═══════════════ TICKER ═══════════════ -->
+<div class="ticker-wrap">
+  <div class="ticker-track" id="ticker">
+    <!-- filled by JS -->
   </div>
-</nav>
+</div>
 
-<!-- TRADE PAGE -->
-<div class="page on" id="page-trade">
-
-  <div class="token-pills">
-    <div class="tp-lbl">OP_20 TOKENS:</div>
-    <div class="tok-pill btc-p">
-      <div class="tok-icon btc-i">₿</div>
-      <span class="tok-name" style="color:var(--orange)">BTC</span>
-      <span class="tok-price" id="pillBTC">$84,231</span>
-      <span class="tok-chg up" id="pillBTCc">+2.34%</span>
+<!-- ═══════════════ HERO BAND ═══════════════ -->
+<div class="hero-band">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-title">ve<span>BTC</span> Gauge<br/><span style="font-size:22px;color:var(--muted)">VETOKENOMICS ON BITCOIN L1</span></div>
+      <div class="hero-subtitle">Lock BTC → Get vePower → Direct Emissions → Earn Bribes · Powered by OP_NET</div>
     </div>
-    <div class="tok-sep"></div>
-    <div class="tok-pill moto-p" onclick="selectMarket('MOTO')">
-      <div class="tok-icon moto-i">🏍</div>
-      <span class="tok-name" style="color:var(--moto)">MOTO</span>
-      <span class="tok-price" id="pillMOTO">$0.4821</span>
-      <span class="tok-chg up" id="pillMOTOc">+8.12%</span>
-    </div>
-    <div class="tok-pill pill-p" onclick="selectMarket('PILL')">
-      <div class="tok-icon pill-i">💊</div>
-      <span class="tok-name" style="color:var(--pill)">PILL</span>
-      <span class="tok-price" id="pillPILL">$0.1337</span>
-      <span class="tok-chg dn" id="pillPILLc">-3.20%</span>
-    </div>
-    <div class="contract-tag">
-      <span style="font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--text3);">CONTRACT:</span>
-      <span style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--orange);cursor:pointer;" onclick="copyC()">opt1sqqwvz...9j4spygg73dd0</span>
-      <span style="font-family:'JetBrains Mono',monospace;font-size:8px;background:var(--gn-dim);color:var(--green);padding:2px 6px;border-radius:4px;">✓ LIVE</span>
-    </div>
-  </div>
-
-  <div class="stats-ribbon">
-    <div class="sri"><div class="sri-l">Mark Price</div><div class="sri-v orange" id="srMark">$84,231.50</div></div>
-    <div class="sri"><div class="sri-l">24h Volume</div><div class="sri-v">$4.28M</div></div>
-    <div class="sri"><div class="sri-l">Open Interest</div><div class="sri-v" id="srOI">$0</div></div>
-    <div class="sri"><div class="sri-l">MOTO/USDT</div><div class="sri-v moto" id="srMOTO">$0.4821</div></div>
-    <div class="sri"><div class="sri-l">PILL/USDT</div><div class="sri-v pill" id="srPILL">$0.1337</div></div>
-    <div class="sri"><div class="sri-l">Funding Rate</div><div class="sri-v green" id="srFund">+0.0100%</div></div>
-    <div class="sri"><div class="sri-l">Pool TVL</div><div class="sri-v purple" id="srTVL">$0</div></div>
-    <div class="sri"><div class="sri-l">Protocol Fee</div><div class="sri-v">0.10%</div></div>
-  </div>
-
-  <div class="app-grid">
-    <div class="main-col">
-      <!-- MARKET BAR -->
-      <div class="mkt-bar">
-        <div class="mkt-pair on" id="pair-BTC" onclick="selectMarket('BTC')">
-          <div class="mkt-icon btc">₿</div>
-          <div><div class="mkt-name">BTC/USDT</div><div class="mkt-p" id="mktBTC">$84,231.50</div></div>
-        </div>
-        <div class="mkt-pair" id="pair-ETH" onclick="selectMarket('ETH')">
-          <div class="mkt-icon eth">Ξ</div>
-          <div><div class="mkt-name">ETH/USDT</div><div class="mkt-p" id="mktETH">$3,241.20</div></div>
-        </div>
-        <div class="mkt-pair" id="pair-MOTO" onclick="selectMarket('MOTO')">
-          <div class="mkt-icon moto">🏍</div>
-          <div><div class="mkt-name">MOTO/USDT</div><div class="mkt-p" id="mktMOTO">$0.4821</div></div>
-        </div>
-        <div class="mkt-pair" id="pair-PILL" onclick="selectMarket('PILL')">
-          <div class="mkt-icon pill">💊</div>
-          <div><div class="mkt-name">PILL/USDT</div><div class="mkt-p" id="mktPILL">$0.1337</div></div>
-        </div>
-        <div class="mkt-info">
-          <div class="mi"><div class="mi-l">24h High</div><div class="mi-v" id="miHigh">$85,420</div></div>
-          <div class="mi"><div class="mi-l">24h Low</div><div class="mi-v" id="miLow">$82,100</div></div>
-          <div class="mi"><div class="mi-l">24h Change</div><div class="mi-v green" id="miChg">+2.34%</div></div>
-          <div class="mi"><div class="mi-l">Max Lev</div><div class="mi-v orange">50×</div></div>
-        </div>
+    <div class="hero-stats" id="hero-stats">
+      <div class="hstat-box">
+        <div class="hl">Total Locked</div>
+        <div class="hv" id="h-total-locked">0.000 <span>BTC</span></div>
       </div>
-
-      <!-- CHART TOOLBAR -->
-      <div class="chart-tbar" id="chartTbar">
-        <!-- timeframe buttons -->
-        <button class="ct" data-tf="1m" onclick="setTF('1m',this)">1m</button>
-        <button class="ct" data-tf="5m" onclick="setTF('5m',this)">5m</button>
-        <button class="ct on" data-tf="15m" onclick="setTF('15m',this)">15m</button>
-        <button class="ct" data-tf="1h" onclick="setTF('1h',this)">1h</button>
-        <button class="ct" data-tf="4h" onclick="setTF('4h',this)">4h</button>
-        <button class="ct" data-tf="1D" onclick="setTF('1D',this)">1D</button>
-        <div class="ct-sep"></div>
-        <!-- chart type buttons -->
-        <button class="ct on" data-ct="candles" onclick="setChartType('candles',this)">Candles</button>
-        <button class="ct" data-ct="line" onclick="setChartType('line',this)">Line</button>
-        <button class="ct" data-ct="area" onclick="setChartType('area',this)">Area</button>
+      <div class="hstat-box">
+        <div class="hl">Active Gauges</div>
+        <div class="hv" id="h-gauges">4 <span>GAUGES</span></div>
       </div>
-
-      <div class="chart-wrap">
-        <div class="chart-ov">
-          <div class="co-price up" id="cPrice">$84,231.50</div>
-          <div class="co-meta">
-            <div class="co-chg up" id="cChg">▲ +$1,928.40 (+2.34%)</div>
-            <div class="co-time" id="cTime"></div>
-            <div class="tf-badge" id="tfBadge">15m · Candles</div>
-          </div>
-        </div>
-        <canvas class="chart-canvas" id="chartCanvas"></canvas>
+      <div class="hstat-box">
+        <div class="hl">Total Votes</div>
+        <div class="hv" id="h-votes">0 <span>veBTC</span></div>
       </div>
-
-      <!-- TOKEN CARDS -->
-      <div class="tok-cards">
-        <div class="tok-card">
-          <div class="tc-head"><div class="tc-ico moto-i">🏍</div><span class="tc-name" style="color:var(--moto)">MOTO — OP_20</span></div>
-          <div class="tc-rows">
-            <div class="tc-row"><span class="tc-l">Price</span><span class="tc-v moto" id="tcMOTOp">$0.4821</span></div>
-            <div class="tc-row"><span class="tc-l">24h Change</span><span class="tc-v moto">+8.12%</span></div>
-            <div class="tc-row"><span class="tc-l">Market Cap</span><span class="tc-v moto">$4.82M</span></div>
-            <div class="tc-row"><span class="tc-l">Collateral</span><span class="tc-v moto">✓ YES</span></div>
-          </div>
-        </div>
-        <div class="tok-card">
-          <div class="tc-head"><div class="tc-ico pill-i">💊</div><span class="tc-name" style="color:var(--pill)">PILL — OP_20</span></div>
-          <div class="tc-rows">
-            <div class="tc-row"><span class="tc-l">Price</span><span class="tc-v pill" id="tcPILLp">$0.1337</span></div>
-            <div class="tc-row"><span class="tc-l">24h Change</span><span class="tc-v pill">-3.20%</span></div>
-            <div class="tc-row"><span class="tc-l">Market Cap</span><span class="tc-v pill">$1.34M</span></div>
-            <div class="tc-row"><span class="tc-l">Collateral</span><span class="tc-v pill">✓ YES</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- BOTTOM TABS -->
-      <div class="btm-tabs">
-        <div class="bt on" onclick="switchBtm('positions',this)">Positions (<span id="posCount">0</span>)</div>
-        <div class="bt" onclick="switchBtm('orders',this)">Open Orders</div>
-        <div class="bt" onclick="switchBtm('history',this)">Trade History</div>
-      </div>
-      <div class="btm-body">
-        <div id="btm-positions">
-          <table class="ptable"><thead><tr><th>Market</th><th>Side</th><th>Size</th><th>Collateral</th><th>Entry</th><th>Mark</th><th>Liq Price</th><th>PnL</th><th></th></tr></thead>
-          <tbody id="posBody"><tr><td colspan="9"><div class="empty"><div class="empty-i">📭</div><div class="empty-t">No open positions.</div></div></td></tr></tbody></table>
-        </div>
-        <div id="btm-orders" style="display:none"><div class="empty"><div class="empty-i">📋</div><div class="empty-t">No open orders.</div></div></div>
-        <div id="btm-history" style="display:none">
-          <table class="ptable"><thead><tr><th>Time</th><th>Market</th><th>Side</th><th>Size</th><th>Entry</th><th>Exit</th><th>PnL</th></tr></thead>
-          <tbody id="histBody"></tbody></table>
-        </div>
-      </div>
-    </div>
-
-    <!-- SIDE PANEL -->
-    <div class="side-col">
-      <div class="tp-head">
-        <div class="tp-title">NEW POSITION — <span id="activeMktLbl" style="color:var(--orange)">BTC/USDT</span></div>
-        <div class="side-toggle">
-          <button class="st-btn long on" onclick="setSide('long',this)">LONG</button>
-          <button class="st-btn short" onclick="setSide('short',this)">SHORT</button>
-        </div>
-      </div>
-      <div class="tp-body">
-        <div class="ot-bar">
-          <button class="ot on" onclick="setOT(this)">Market</button>
-          <button class="ot" onclick="setOT(this)">Limit</button>
-          <button class="ot" onclick="setOT(this)">Stop</button>
-        </div>
-        <div>
-          <div class="fl" style="margin-bottom:5px"><span>COLLATERAL TOKEN</span></div>
-          <div class="col-sel">
-            <button class="cs-tok on btc-s" id="colBTC" onclick="setCollateral('BTC',this)"><div class="cs-ti btc-i">₿</div>BTC</button>
-            <button class="cs-tok moto-s" id="colMOTO" onclick="setCollateral('MOTO',this)"><div class="cs-ti moto-i">🏍</div>MOTO</button>
-            <button class="cs-tok pill-s" id="colPILL" onclick="setCollateral('PILL',this)"><div class="cs-ti pill-i">💊</div>PILL</button>
-          </div>
-        </div>
-        <div class="f">
-          <div class="fl"><span>COLLATERAL AMOUNT</span><span class="r">Bal: <span id="userBal">—</span></span></div>
-          <div class="fi">
-            <input type="number" id="marginIn" placeholder="0.000" step="0.001" oninput="calcTrade()">
-            <button class="fmx" onclick="setMax()">MAX</button>
-            <div class="fsym" id="colSymLbl">BTC</div>
-          </div>
-        </div>
-        <div class="lev-w">
-          <div class="lev-top"><div class="lev-lbl">LEVERAGE</div><div class="lev-n" id="levN">10×</div></div>
-          <input type="range" class="lev-s" id="levS" min="2" max="50" value="10" oninput="onLev(this.value)">
-          <div class="lev-ms">
-            <span class="lev-m" onclick="setLev(2)">2×</span>
-            <span class="lev-m" onclick="setLev(5)">5×</span>
-            <span class="lev-m" onclick="setLev(10)">10×</span>
-            <span class="lev-m" onclick="setLev(25)">25×</span>
-            <span class="lev-m" onclick="setLev(50)">50×</span>
-          </div>
-        </div>
-        <div class="info-box">
-          <div class="ir"><span class="ik">Market</span><span class="iv orange" id="infoMkt">BTC/USDT</span></div>
-          <div class="ir"><span class="ik">Position Size (USD)</span><span class="iv orange" id="posSz">$0.00</span></div>
-          <div class="ir"><span class="ik">Entry Price</span><span class="iv" id="entryP">$84,231.50</span></div>
-          <div class="ir"><span class="ik">Open Fee (0.10%)</span><span class="iv" id="feeP">—</span></div>
-          <div class="ir"><span class="ik">Collateral → USD</span><span class="iv green" id="colUSD">—</span></div>
-          <div class="ir"><span class="ik">Funding Rate</span><span class="iv green">+0.0100% / day</span></div>
-        </div>
-        <div class="liq-box">
-          <span class="lb-l">⚠ Liquidation Price</span>
-          <span class="lb-v" id="liqP">—</span>
-        </div>
-        <button class="exec long" id="execBtn" onclick="openPos()">⚡ OPEN LONG</button>
-      </div>
-
-      <div class="ob-section">
-        <div class="ob-head-row"><div class="ob-title">ORDER BOOK — <span id="obMkt">BTC/USDT</span></div></div>
-        <div class="ob-cols"><span class="ob-col">PRICE</span><span class="ob-col">SIZE</span><span class="ob-col">TOTAL</span></div>
-        <div id="askRows"></div>
-        <div class="ob-mid-row">
-          <div class="ob-mid-p up" id="obMid">$84,231.50</div>
-          <div class="ob-spr">Spread: <span id="obSpr">$12.40</span></div>
-        </div>
-        <div id="bidRows"></div>
-      </div>
-
-      <div class="tf-section">
-        <div class="ob-head-row"><div class="ob-title">RECENT TRADES</div></div>
-        <div class="tf-cols"><span class="tf-col">PRICE</span><span class="tf-col">SIZE</span><span class="tf-col">TIME</span></div>
-        <div class="tf-body" id="tfBody"></div>
+      <div class="hstat-box">
+        <div class="hl">Total Bribes</div>
+        <div class="hv" id="h-bribes">0.000 <span>BTC</span></div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- LIQUIDITY PAGE -->
-<div class="page" id="page-liquidity">
-  <div class="lp-wrap">
-    <div style="margin-bottom:24px">
-      <div class="h-tag"><div class="h-dot"></div>Liquidity Providers</div>
-      <h2 style="font-size:32px;font-weight:800;letter-spacing:-.03em;margin-bottom:9px">Earn From Every <em style="font-style:normal;color:var(--orange)">Trade</em></h2>
-      <p style="font-size:12px;color:var(--text2);max-width:500px;line-height:1.75">Deposit BTC, MOTO, or PILL into the PerpForge pool. Earn 0.10% from every open/close. Atomic revert = zero bad debt.</p>
+<!-- ═══════════════ MAIN GRID ═══════════════ -->
+<div id="lock-section" class="nav-section">
+<div class="main-grid">
+
+  <!-- ═══ LEFT PANEL — LOCK ═══ -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">🔒 Lock BTC</div>
+      <div class="panel-badge" id="lock-status">NO LOCK</div>
     </div>
-    <div class="lp-cards">
-      <div class="lp-card"><div class="lpc-i">💰</div><div class="lpc-t">Multi-Token Deposits</div><div class="lpc-d">Deposit BTC, MOTO, or PILL. All converted to USD value at oracle price.</div><div class="lpc-v green">~12.4%</div><div class="lpc-s">ESTIMATED APR</div></div>
-      <div class="lp-card"><div class="lpc-i">🛡️</div><div class="lpc-t">Pool Counterparty</div><div class="lpc-d">LPs are the house. When traders lose, pool wins. Zero bad debt ever.</div><div class="lpc-v orange" id="lpTVL">$0</div><div class="lpc-s">CURRENT TVL</div></div>
-      <div class="lp-card"><div class="lpc-i">🔓</div><div class="lpc-t">Withdraw Anytime</div><div class="lpc-d">No lockups. Redeem LP shares instantly for proportional pool value.</div><div class="lpc-v purple">0%</div><div class="lpc-s">LOCKUP PERIOD</div></div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab(this,'t-lock')">Lock</button>
+      <button class="tab" onclick="switchTab(this,'t-unlock')">Unlock</button>
+      <button class="tab" onclick="switchTab(this,'t-mylock')">My Lock</button>
     </div>
-    <div class="lp-forms">
-      <div class="lp-form">
-        <div class="lp-form-title">Add / Remove Liquidity</div>
-        <div class="lp-tabs"><button class="lpt on" onclick="setLPTab('add',this)">Deposit</button><button class="lpt" onclick="setLPTab('remove',this)">Withdraw</button></div>
-        <div id="lp-add">
-          <div style="margin-bottom:9px">
-            <div class="fl" style="margin-bottom:5px"><span>SELECT TOKEN</span></div>
-            <div class="col-sel">
-              <button class="cs-tok on btc-s" id="lpColBTC" onclick="setLPCol('BTC',this)"><div class="cs-ti btc-i">₿</div>BTC</button>
-              <button class="cs-tok moto-s" id="lpColMOTO" onclick="setLPCol('MOTO',this)"><div class="cs-ti moto-i">🏍</div>MOTO</button>
-              <button class="cs-tok pill-s" id="lpColPILL" onclick="setLPCol('PILL',this)"><div class="cs-ti pill-i">💊</div>PILL</button>
+
+    <!-- LOCK TAB -->
+    <div class="tab-content active" id="t-lock">
+      <!-- vePower Ring -->
+      <div class="power-ring-wrap">
+        <div class="ring-container">
+          <svg class="ring-svg" viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="31"/>
+            <circle class="ring-fill" id="ring-fill" cx="36" cy="36" r="31"/>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-pct" id="ring-pct">0%</span>
+            <span class="ring-lbl">POWER</span>
+          </div>
+        </div>
+        <div class="ring-info">
+          <div class="ri-title">Voting Power</div>
+          <div class="ri-row"><span class="rk">vePower</span><span class="rv" id="ri-vepower">0.000</span></div>
+          <div class="ri-row"><span class="rk">Used</span><span class="rv" style="color:var(--orange)" id="ri-used">0.000</span></div>
+          <div class="ri-row"><span class="rk">Available</span><span class="rv" style="color:var(--green)" id="ri-avail">0.000</span></div>
+        </div>
+      </div>
+
+      <div class="tab-content active" style="padding:0">
+        <div style="padding:16px 20px 0">
+          <div class="field">
+            <div class="field-label">BTC Amount <span>Bal: <span id="btc-bal">—</span></span></div>
+            <div class="input-wrap">
+              <input class="input" id="lock-amount" type="number" placeholder="0.00000000" min="0" step="0.001" oninput="updateLockPreview()"/>
+              <span class="input-max" onclick="setMax('lock-amount')">MAX</span>
+              <span class="input-unit">BTC</span>
             </div>
           </div>
-          <div class="f" style="margin-bottom:11px">
-            <div class="fl"><span>AMOUNT</span><span class="r">Bal: <span id="lpBal">—</span></span></div>
-            <div class="fi"><input type="number" id="lpAmt" placeholder="0.000" oninput="calcLP()"><div class="fsym" id="lpSymLbl">BTC</div></div>
+
+          <div class="field">
+            <div class="field-label">Lock Duration <span id="dur-label">~4 weeks (6,048 blocks)</span></div>
+            <input type="range" class="slider" id="dur-slider" min="1008" max="210240" value="6048" step="1008" oninput="updateDuration(this.value)"/>
+            <div class="slider-labels"><span>1w</span><span>3mo</span><span>6mo</span><span>1yr</span><span>4yr</span></div>
+            <div class="presets">
+              <div class="preset" onclick="setDuration(6048)">1W</div>
+              <div class="preset" onclick="setDuration(26208)">1M</div>
+              <div class="preset active" onclick="setDuration(78624)">3M</div>
+              <div class="preset" onclick="setDuration(157248)">6M</div>
+              <div class="preset" onclick="setDuration(210240)">4YR</div>
+            </div>
           </div>
-          <div class="info-box" style="margin-bottom:11px">
-            <div class="ir"><span class="ik">Pool Share</span><span class="iv" id="lpShare">0.00%</span></div>
-            <div class="ir"><span class="ik">USD Value</span><span class="iv orange" id="lpUSDVal">$0.00</span></div>
-            <div class="ir"><span class="ik">Est. Daily Yield</span><span class="iv green" id="lpDaily">$0.00</span></div>
-            <div class="ir"><span class="ik">Fee Tier</span><span class="iv orange">0.10%</span></div>
+
+          <div class="lock-timeline" id="lock-timeline-wrap">
+            <div class="tl-label">
+              <span>LOCK TIMELINE</span>
+              <span id="tl-expiry" style="color:var(--orange)">~6,048 blocks</span>
+            </div>
+            <div class="tl-bar"><div class="tl-fill" id="tl-fill"></div></div>
+            <div class="tl-ends">
+              <span>Now · Block <span id="tl-start">878,241</span></span>
+              <span>Expiry · Block <span id="tl-end">884,289</span></span>
+            </div>
           </div>
-          <button class="exec long" onclick="addLiq()">＋ Add Liquidity</button>
-        </div>
-        <div id="lp-remove" style="display:none">
-          <div class="f" style="margin-bottom:11px">
-            <div class="fl"><span>SHARES TO REMOVE</span><span class="r">Max: <span id="maxSh">0</span></span></div>
-            <div class="fi"><input type="number" id="remSh" placeholder="0"><button class="fmx" onclick="setMaxSh()">MAX</button><div class="fsym">SH</div></div>
+
+          <div class="preview-card">
+            <div class="preview-row">
+              <span class="pk">Lock Amount</span>
+              <span class="pv orange" id="prev-amount">0.00000000 BTC</span>
+            </div>
+            <div class="preview-row">
+              <span class="pk">Duration</span>
+              <span class="pv" id="prev-dur">6,048 blocks (~4w)</span>
+            </div>
+            <div class="preview-row">
+              <span class="pk">veBTC Power</span>
+              <span class="pv green" id="prev-power">0.000 veBTC</span>
+            </div>
+            <div class="preview-row">
+              <span class="pk">Power Ratio</span>
+              <span class="pv" id="prev-ratio">2.87% of max</span>
+            </div>
           </div>
-          <button class="exec short" onclick="remLiq()">− Remove Liquidity</button>
+
+          <button class="btn-primary" onclick="lockBTC()">⚡ LOCK BTC &amp; GET vePOWER</button>
         </div>
       </div>
-      <div class="lp-form">
-        <div class="lp-form-title">Your LP Position</div>
-        <div class="info-box">
-          <div class="ir"><span class="ik">LP Shares</span><span class="iv orange" id="mySh">0</span></div>
-          <div class="ir"><span class="ik">Pool Value (USD)</span><span class="iv" id="myPV">$0.00</span></div>
-          <div class="ir"><span class="ik">Fees Earned (Est.)</span><span class="iv green" id="myFE">$0.00</span></div>
-          <div class="ir"><span class="ik">Est. APR</span><span class="iv green">~12.4%</span></div>
-          <div class="ir"><span class="ik">Your % of Pool</span><span class="iv purple" id="myPct">0.00%</span></div>
+    </div>
+
+    <!-- UNLOCK TAB -->
+    <div class="tab-content" id="t-unlock">
+      <div class="no-pos" id="unlock-no-lock">
+        <div class="np-icon">🔒</div>
+        <div>No active lock found</div>
+        <div style="margin-top:4px;font-size:10px">Lock BTC first to get vePower</div>
+      </div>
+      <div id="unlock-has-lock" style="display:none">
+        <div class="preview-card" style="margin:0 0 16px">
+          <div class="preview-row"><span class="pk">Locked Amount</span><span class="pv orange" id="ul-amount">0.000 BTC</span></div>
+          <div class="preview-row"><span class="pk">Lock Expiry</span><span class="pv" id="ul-expiry">Block —</span></div>
+          <div class="preview-row"><span class="pk">vePower</span><span class="pv green" id="ul-power">0.000</span></div>
+          <div class="preview-row"><span class="pk">Status</span><span class="pv red" id="ul-status">LOCKED</span></div>
         </div>
-        <div class="info-box">
-          <div class="ir"><span class="ik" style="color:var(--moto)">🏍 MOTO in Pool</span><span class="iv moto" id="lpMOTObal">0 MOTO</span></div>
-          <div class="ir"><span class="ik" style="color:var(--pill)">💊 PILL in Pool</span><span class="iv pill" id="lpPILLbal">0 PILL</span></div>
-          <div class="ir"><span class="ik" style="color:var(--orange)">₿ BTC in Pool</span><span class="iv orange" id="lpBTCbal">0 BTC</span></div>
+        <button class="btn-danger" onclick="unlockBTC()" id="unlock-btn" disabled>🔓 UNLOCK BTC</button>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);text-align:center;margin-top:8px" id="unlock-hint">Lock has not expired yet</div>
+      </div>
+    </div>
+
+    <!-- MY LOCK TAB -->
+    <div class="tab-content" id="t-mylock">
+      <div class="no-pos">
+        <div class="np-icon">🔐</div>
+        <div>Connect wallet to see your lock</div>
+      </div>
+    </div>
+
+  </div><!-- /left panel -->
+
+  <!-- ═══ CENTER PANEL — GAUGES ═══ -->
+  <div class="panel" style="background:var(--bg)">
+    <div class="panel-header">
+      <div class="panel-title">🎯 Vote on Gauges</div>
+      <div class="panel-badge green">EPOCH LIVE</div>
+    </div>
+
+    <!-- Vote allocation summary -->
+    <div class="alloc-total">
+      <div>
+        <div class="at-label">Votes Allocated</div>
+        <div class="at-bar"><div class="at-fill" id="at-fill"></div></div>
+      </div>
+      <div style="text-align:right">
+        <div class="at-val"><span id="at-used">0</span> / <span id="at-total">0</span></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">veBTC POWER</div>
+      </div>
+    </div>
+
+    <!-- Gauges list -->
+    <div class="gauge-list" id="gauge-list">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="create-gauge-wrap">
+      <button class="create-gauge-btn" onclick="createGauge()">＋ CREATE NEW GAUGE — Deploy to Bitcoin L1</button>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <div class="panel right-panel" style="display:flex;flex-direction:column">
+
+    <!-- EPOCH COUNTDOWN -->
+    <div class="epoch-card" style="margin:16px 20px 0">
+      <div class="epoch-title">⏱ EPOCH COUNTDOWN</div>
+      <div class="epoch-timer">
+        <div class="epoch-unit"><span class="epoch-num" id="ep-d">06</span><span class="epoch-lbl">DAYS</span></div>
+        <div class="epoch-unit" style="color:var(--muted2);font-size:18px;padding-top:2px">:</div>
+        <div class="epoch-unit"><span class="epoch-num" id="ep-h">14</span><span class="epoch-lbl">HRS</span></div>
+        <div class="epoch-unit" style="color:var(--muted2);font-size:18px;padding-top:2px">:</div>
+        <div class="epoch-unit"><span class="epoch-num" id="ep-m">23</span><span class="epoch-lbl">MIN</span></div>
+        <div class="epoch-unit" style="color:var(--muted2);font-size:18px;padding-top:2px">:</div>
+        <div class="epoch-unit"><span class="epoch-num" id="ep-s">41</span><span class="epoch-lbl">SEC</span></div>
+      </div>
+    </div>
+
+    <!-- CONTRACT PILL -->
+    <div class="contract-pill" style="margin:12px 20px 0" onclick="copyContract()">
+      <div class="contract-dot"></div>
+      <span class="contract-addr">opt1sqqxc5z74snjek8ea4aah0ryjh7czwk3mcuchl2zh</span>
+      <span class="contract-copy">⎘</span>
+    </div>
+
+    <!-- MY POSITION -->
+    <div class="right-panel-section">
+      <div class="section-title">MY POSITION</div>
+      <div id="my-pos-content">
+        <div class="no-pos" style="padding:12px 0">
+          <div class="np-icon">👤</div>
+          <div>No active position</div>
+          <div style="margin-top:4px;font-size:10px">Lock BTC to start earning</div>
         </div>
       </div>
     </div>
-  </div>
-</div>
 
-<!-- LEADERBOARD PAGE -->
-<div class="page" id="page-leaderboard">
-  <div class="lb-wrap">
-    <div style="margin-bottom:24px">
-      <div class="h-tag"><div class="h-dot"></div>Top Traders</div>
-      <h2 style="font-size:32px;font-weight:800;letter-spacing:-.03em">Leaderboard</h2>
-      <p style="font-size:12px;color:var(--text2);margin-top:6px;">Rankings across BTC, MOTO and PILL perpetuals.</p>
-    </div>
-    <div class="lb-table">
-      <table class="ptable" style="width:100%">
-        <thead><tr><th>#</th><th>Trader</th><th>Fav Market</th><th>Total PnL</th><th>Win Rate</th><th>Trades</th><th>Volume</th></tr></thead>
-        <tbody id="lbBody"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<!-- ABOUT PAGE -->
-<div class="page" id="page-about">
-  <div class="hero-wrap">
-    <div>
-      <div class="h-tag"><div class="h-dot"></div>First Perps on Bitcoin L1</div>
-      <h1>The Missing<br><em>DeFi Primitive</em><br>on Bitcoin.</h1>
-      <p class="hero-sub">PerpForge brings perpetual futures to Bitcoin L1. Trade BTC, MOTO, and PILL perps with up to 50× leverage. Native BTC collateral — no bridges, no wrapped tokens. Powered by OP_NET.</p>
-      <div class="hero-btns">
-        <button class="btn-p" onclick="showPage('trade',document.querySelectorAll('.nl')[0])">Launch App ↗</button>
-        <button class="btn-g" onclick="copyC()">Copy Contract</button>
+    <!-- TOP GAUGES -->
+    <div class="right-panel-section" style="flex:1">
+      <div class="section-title">TOP GAUGES BY VOTES</div>
+      <div id="top-gauges-list">
+        <!-- filled by JS -->
       </div>
     </div>
-    <div class="hero-metrics">
-      <div class="hm"><div class="hm-l">Max Leverage</div><div class="hm-v orange">50×</div><div class="hm-s">BTC-native margin</div></div>
-      <div class="hm"><div class="hm-l">Protocol Fee</div><div class="hm-v green">0.10%</div><div class="hm-s">Open + Close</div></div>
-      <div class="hm"><div class="hm-l">MOTO Perp</div><div class="hm-v moto">✓ LIVE</div><div class="hm-s">OP_20 native</div></div>
-      <div class="hm"><div class="hm-l">PILL Perp</div><div class="hm-v pill">✓ LIVE</div><div class="hm-s">OP_20 native</div></div>
+
+    <!-- PROTOCOL PARAMS -->
+    <div class="right-panel-section">
+      <div class="section-title">PROTOCOL PARAMS</div>
+      <div class="stat-row"><span class="sk">Max Lock</span><span class="sv orange">210,240 blocks (~4yr)</span></div>
+      <div class="stat-row"><span class="sk">Epoch Length</span><span class="sv">~1 week</span></div>
+      <div class="stat-row"><span class="sk">Max vePower</span><span class="sv">1:1 at max lock</span></div>
+      <div class="stat-row"><span class="sk">Bribe Token</span><span class="sv">BTC Native</span></div>
+      <div class="stat-row"><span class="sk">Network</span><span class="sv green">Bitcoin L1 · OP_NET</span></div>
     </div>
-  </div>
-  <div class="feat-wrap">
-    <div class="sec-head"><div class="sec-lbl">Supported Markets</div><div class="sec-line"></div></div>
-    <div class="feat-grid">
-      <div class="fc"><div class="fc-n">MARKET 01</div><div class="fc-i">₿</div><div class="fc-t">BTC/USDT Perpetual</div><div class="fc-d">Trade Bitcoin perpetuals with up to 50× leverage. Deep liquidity, tight spreads.</div></div>
-      <div class="fc"><div class="fc-n moto-c">MARKET 02 — OP_20</div><div class="fc-i">🏍</div><div class="fc-t" style="color:var(--moto)">MOTO/USDT Perpetual</div><div class="fc-d">First OP_20 token perp on Bitcoin L1. Go long or short on MOTO with BTC-native margin.</div></div>
-      <div class="fc"><div class="fc-n pill-c">MARKET 03 — OP_20</div><div class="fc-i">💊</div><div class="fc-t" style="color:var(--pill)">PILL/USDT Perpetual</div><div class="fc-d">Trade PILL up to 50× leverage. The most degen trade on Bitcoin Layer 1.</div></div>
+
+    <!-- HOW IT WORKS -->
+    <div class="right-panel-section">
+      <div class="section-title">HOW IT WORKS</div>
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);line-height:1.8">
+        <div><span style="color:var(--orange)">01</span> LOCK BTC → receive vePower proportional to amount × duration</div>
+        <div><span style="color:var(--orange)">02</span> VOTE on gauges to direct protocol emissions</div>
+        <div><span style="color:var(--orange)">03</span> BRIBE voters to influence gauge weights</div>
+        <div><span style="color:var(--orange)">04</span> CLAIM bribes proportional to your gauge votes</div>
+      </div>
     </div>
-    <div class="sec-head"><div class="sec-lbl">How It Works</div><div class="sec-line"></div></div>
-    <div class="feat-grid">
-      <div class="fc"><div class="fc-n">01 — MARGIN</div><div class="fc-i">💎</div><div class="fc-t">Multi-Token Collateral</div><div class="fc-d">Use BTC, MOTO, or PILL as margin. All denominated in USDT at oracle price.</div></div>
-      <div class="fc"><div class="fc-n">02 — vAMM</div><div class="fc-i">⚡</div><div class="fc-t">Virtual AMM Pricing</div><div class="fc-d">vAMM ensures instant fills with fair price impact. Long/Short OI balanced via funding.</div></div>
-      <div class="fc"><div class="fc-n">03 — SETTLE</div><div class="fc-i">💰</div><div class="fc-t">Close & Keep Profit</div><div class="fc-d">Close anytime. Profit from LP pool. Liquidation at 5% margin ratio. Treasury fee 0.001%.</div></div>
-    </div>
+
+  </div><!-- /right panel -->
+</div><!-- /main grid -->
+</div><!-- /lock-section -->
+
+<!-- ═══════════════ GAUGES SECTION ═══════════════ -->
+<div id="gauges-section" class="nav-section" style="display:none">
+<div style="max-width:1400px;margin:0 auto;padding:32px 20px">
+  <div style="font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:1px;margin-bottom:8px">🎯 ALL GAUGES</div>
+  <div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-bottom:28px">Vote on gauges to direct protocol emissions · Each epoch your votes determine reward distribution</div>
+  <div id="gauges-full-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px"></div>
+  <div style="margin-top:20px">
+    <button class="create-gauge-btn" style="max-width:400px" onclick="createGauge()">＋ CREATE NEW GAUGE — Deploy to Bitcoin L1</button>
   </div>
 </div>
-
-<div class="cs-bar">
-  <div class="cs-inner">
-    <div class="cs-it"><div class="cs-dot"></div><div class="cs-l">Status</div><div class="cs-v green">Live on Testnet</div></div>
-    <div class="cs-it"><div class="cs-l">Network</div><div class="cs-v orange">Bitcoin L1 / OP_NET</div></div>
-    <div class="cs-it"><div class="cs-l">Contract</div><div class="cs-v orange" onclick="copyC()" style="cursor:pointer">opt1sqqwvzewmdwm6ech0lcd8zn5g2vz9j4spygg73dd0</div></div>
-    <div class="cs-it"><div class="cs-l">MOTO</div><div class="cs-v moto">OP_20 ✓</div></div>
-    <div class="cs-it"><div class="cs-l">PILL</div><div class="cs-v pill">OP_20 ✓</div></div>
-    <div class="cs-it"><div class="cs-l">Fee</div><div class="cs-v">0.10% open/close</div></div>
-    <div class="cs-it"><div class="cs-l">Max Leverage</div><div class="cs-v">50×</div></div>
-    <div class="cs-it"><div class="cs-l">Mainnet</div><div class="cs-v orange">Mar 17, 2026</div></div>
-  </div>
 </div>
 
+<!-- ═══════════════ BRIBES SECTION ═══════════════ -->
+<div id="bribes-section" class="nav-section" style="display:none">
+<div style="max-width:1400px;margin:0 auto;padding:32px 20px">
+  <div style="font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:1px;margin-bottom:8px">💰 BRIBE MARKET</div>
+  <div style="font-family:var(--font-mono);font-size:12px;color:var(--muted);margin-bottom:28px">Incentivize voters by bribing gauges · Bribes are distributed pro-rata to gauge voters at epoch end</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px" id="bribes-list"></div>
+</div>
+</div>
+
+<!-- ═══════════════ ANALYTICS SECTION ═══════════════ -->
+<div id="stats-section" class="nav-section" style="display:none">
+<div style="max-width:1400px;margin:0 auto;padding:32px 20px">
+  <div style="font-family:var(--font-display);font-size:28px;font-weight:800;letter-spacing:1px;margin-bottom:28px">📊 ANALYTICS</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:24px">
+    <div class="hstat-box" style="border:1px solid var(--border);border-radius:10px"><div class="hl">Total BTC Locked</div><div class="hv" id="an-locked">0.000 <span>BTC</span></div></div>
+    <div class="hstat-box" style="border:1px solid var(--border);border-radius:10px"><div class="hl">Active Gauges</div><div class="hv" id="an-gauges">4 <span>GAUGES</span></div></div>
+    <div class="hstat-box" style="border:1px solid var(--border);border-radius:10px"><div class="hl">Total Votes Cast</div><div class="hv" id="an-votes">36,200 <span>veBTC</span></div></div>
+    <div class="hstat-box" style="border:1px solid var(--border);border-radius:10px"><div class="hl">Total Bribes</div><div class="hv" id="an-bribes">0.093 <span>BTC</span></div></div>
+  </div>
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:24px">
+    <div style="font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:16px">GAUGE VOTE DISTRIBUTION</div>
+    <div id="analytics-bars"></div>
+  </div>
+  <div style="margin-top:12px;background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:24px">
+    <div style="font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:16px">CONTRACT INFO</div>
+    <div class="stat-row"><span class="sk">Contract Address</span><span class="sv orange" style="font-size:11px">opt1sqqxc5z74snjek8ea4aah0ryjh7czwk3mcuchl2zh</span></div>
+    <div class="stat-row"><span class="sk">Network</span><span class="sv green">Bitcoin L1 · OP_NET</span></div>
+    <div class="stat-row"><span class="sk">Max Lock Duration</span><span class="sv">210,240 blocks (~4 years)</span></div>
+    <div class="stat-row"><span class="sk">Epoch Length</span><span class="sv">~6,048 blocks (~1 week)</span></div>
+    <div class="stat-row"><span class="sk">Methods</span><span class="sv" style="font-size:10px;color:var(--muted)">lock · unlock · vote · createGauge · bribe · claimBribes</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
 <footer>
-  <div class="fb">Perp<span>Forge</span> — Bitcoin L1 Perpetuals · BTC · MOTO · PILL · Powered by OP_NET</div>
-  <div class="fls">
-    <a href="https://github.com/ceob68/bitcoin-perpforge" class="fl-a" target="_blank">GITHUB</a>
-    <a href="https://opnet.org" class="fl-a" target="_blank">OP_NET</a>
-    <a href="https://opscan.org" class="fl-a" target="_blank">OPSCAN</a>
+  <div class="footer-left">veBTC Gauge © 2026 · <span>First veTokenomics on Bitcoin L1</span> · Powered by OP_NET</div>
+  <div class="footer-links">
+    <a href="https://opnet.org" target="_blank">OP_NET</a>
+    <a href="https://vibecode.finance" target="_blank">Vibecode</a>
+    <a href="https://github.com/ceob68/bitcoin-vebtc-gauge" target="_blank">GitHub</a>
+    <a href="https://opscan.org" target="_blank">OP_SCAN</a>
   </div>
 </footer>
-<div class="toasts" id="toastBox"></div>
+
+<!-- BRIBE MODAL -->
+<div class="modal-overlay" id="bribe-modal">
+  <div class="modal">
+    <div class="modal-title">💰 Bribe Gauge <button class="modal-close" onclick="closeModal('bribe-modal')">✕</button></div>
+    <div class="field">
+      <div class="field-label">Gauge <span id="bribe-gauge-name" style="color:var(--orange)"></span></div>
+      <div class="input-wrap">
+        <input class="input" id="bribe-amount" type="number" placeholder="0.00000000" step="0.001"/>
+        <span class="input-unit">BTC</span>
+      </div>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:16px;line-height:1.6">
+      Bribes are distributed proportionally to voters in this gauge at the end of the epoch. The more you bribe, the more voters are incentivized to allocate votes to your gauge.
+    </div>
+    <button class="btn-primary" onclick="submitBribe()">💰 SUBMIT BRIBE</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toast-title"></div>
+  <div class="toast-msg" id="toast-msg"></div>
+</div>
 
 <script>
-'use strict';
-const CONTRACT = 'opt1sqqwvzewmdwm6ech0lcd8zn5g2vz9j4spygg73dd0';
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const CONTRACT = 'opt1sqqxc5z74snjek8ea4aah0ryjh7czwk3mcuchl2zh';
+const MAX_LOCK = 210240;
 
-// ── STATE ─────────────────────────────────────────────────────
-let isConn = false, tradeSide = 'long', lev = 10, blockN = 878241;
-let collateral = 'BTC', lpCollateral = 'BTC';
-let activeMkt = 'BTC';
-let currentTF = '15m', chartType = 'candles';
+let state = {
+  connected: false,
+  btcPrice: 84231.50,
+  block: 878241,
+  lockAmount: 0,
+  lockExpiry: 0,
+  vePower: 0,
+  votesUsed: 0,
+  gauges: [
+    { id: 1, name: 'BTC/USDT Pool', desc: 'Core liquidity pair', votes: 14280, bribes: 0.042, myVotes: 0 },
+    { id: 2, name: 'MOTO/BTC Pool', desc: 'OP_20 native pair', votes: 9620,  bribes: 0.028, myVotes: 0 },
+    { id: 3, name: 'PILL/BTC Pool', desc: 'Governance token pair', votes: 7100, bribes: 0.015, myVotes: 0 },
+    { id: 4, name: 'BTC Lending',   desc: 'BTCLend protocol',    votes: 5200,  bribes: 0.008, myVotes: 0 },
+  ],
+  epochEnd: Date.now() + (6 * 24 * 60 * 60 * 1000) + (14 * 60 * 60 * 1000) + (23 * 60 * 1000),
+};
 
-let prices = {BTC:84231.50, ETH:3241.20, MOTO:0.4821, PILL:0.1337};
-let bases  = {BTC:82302.50, ETH:3205.00, MOTO:0.4459, PILL:0.1381};
-let bals   = {BTC:0.25, MOTO:1200, PILL:8500};
-let poolUSD = 0, totalSh = 0, myLPSh = 0;
-let poolTokens = {BTC:0, MOTO:0, PILL:0};
-let positions = [], candles = {};
+let curDuration = 6048;
+let bribeTargetGauge = null;
 
-const vols = {BTC:90, ETH:8, MOTO:0.015, PILL:0.006};
-const tfMults = {'1m':0.08,'5m':0.25,'15m':1,'1h':2.8,'4h':6,'1D':15};
-const tfCounts = {'1m':90,'5m':90,'15m':80,'1h':70,'4h':65,'1D':55};
-const mktCols = {BTC:'247,147,26', ETH:'98,126,234', MOTO:'255,107,53', PILL:'168,85,247'};
-
-// ── HELPERS ───────────────────────────────────────────────────
-function fmt(p){ return p > 1 ? '$'+p.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',') : '$'+p.toFixed(4); }
-function pct(sym){ return (prices[sym]-bases[sym])/bases[sym]*100; }
-function sl(ms){ return new Promise(r => setTimeout(r, ms)); }
-function genC(base, vol){
-  const o = base + (Math.random()-.5)*vol;
-  const m = (Math.random()-.48)*vol*2;
-  const c = o+m;
-  return {o, h:Math.max(o,c)+(Math.random()*vol*.5), l:Math.min(o,c)-(Math.random()*vol*.5), c};
-}
-function toast(msg, type='ok'){
-  const b = document.getElementById('toastBox');
-  const t = document.createElement('div');
-  t.className = 'toast '+type;
-  t.innerHTML = '<div class="t-i">'+(type==='ok'?'✓':type==='err'?'✗':'ℹ')+'</div><div class="t-m">'+msg+'</div>';
-  b.appendChild(t);
-  setTimeout(() => t.remove(), 4800);
-}
-
-// ── CANDLES INIT ──────────────────────────────────────────────
-function buildCandles(sym){
-  const mul = tfMults[currentTF] || 1;
-  const v = vols[sym] * mul;
-  const n = tfCounts[currentTF] || 80;
-  let last = prices[sym];
-  candles[sym] = [];
-  for(let i=0; i<n; i++){ const c = genC(last, v); candles[sym].push(c); last = c.c; }
-}
-['BTC','ETH','MOTO','PILL'].forEach(s => buildCandles(s));
-
-// ── CHART ─────────────────────────────────────────────────────
-function drawChart(){
-  const cv = document.getElementById('chartCanvas');
-  if(!cv) return;
-  const ctx = cv.getContext('2d');
-  cv.width = cv.offsetWidth; cv.height = cv.offsetHeight;
-  const W = cv.width, H = cv.height;
-  if(W===0 || H===0) return;
-  ctx.clearRect(0,0,W,H);
-
-  // grid
-  ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 1;
-  for(let i=1;i<6;i++){ ctx.beginPath(); ctx.moveTo(0,H/6*i); ctx.lineTo(W,H/6*i); ctx.stroke(); }
-  for(let i=1;i<10;i++){ ctx.beginPath(); ctx.moveTo(W/10*i,0); ctx.lineTo(W/10*i,H); ctx.stroke(); }
-
-  const sl = (candles[activeMkt]||[]);
-  if(sl.length < 2) return;
-
-  const allH = sl.map(c=>c.h), allL = sl.map(c=>c.l);
-  const mn = Math.min(...allL), mx = Math.max(...allH), rng = mx-mn || 0.001;
-  const cw = W / sl.length;
-  const toY = v => H - (v-mn)/rng * H*0.82 - H*0.09;
-  const col = mktCols[activeMkt] || '247,147,26';
-
-  if(chartType === 'candles'){
-    sl.forEach((c,i) => {
-      const x = i*cw;
-      const bull = c.c >= c.o;
-      const color = bull ? '#00C896' : '#FF3D5A';
-      // wick
-      ctx.strokeStyle = color; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x+cw/2, toY(c.h)); ctx.lineTo(x+cw/2, toY(c.l)); ctx.stroke();
-      // body
-      const by = Math.min(toY(c.o), toY(c.c));
-      const bh = Math.max(Math.abs(toY(c.o)-toY(c.c)), 1.5);
-      if(bull){ ctx.fillStyle = color; ctx.fillRect(x+1.5, by, cw-3, bh); }
-      else { ctx.strokeStyle = color; ctx.strokeRect(x+1.5, by, cw-3, bh); }
-    });
-
-  } else if(chartType === 'line'){
-    ctx.beginPath();
-    sl.forEach((c,i) => { const x=i*cw+cw/2; if(i===0) ctx.moveTo(x,toY(c.c)); else ctx.lineTo(x,toY(c.c)); });
-    ctx.strokeStyle = `rgba(${col},0.9)`; ctx.lineWidth = 2; ctx.stroke();
-
-  } else if(chartType === 'area'){
-    ctx.beginPath();
-    sl.forEach((c,i) => { const x=i*cw+cw/2; if(i===0) ctx.moveTo(x,toY(c.c)); else ctx.lineTo(x,toY(c.c)); });
-    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
-    const grad = ctx.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0, `rgba(${col},0.28)`);
-    grad.addColorStop(0.65, `rgba(${col},0.06)`);
-    grad.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = grad; ctx.fill();
-    ctx.beginPath();
-    sl.forEach((c,i) => { const x=i*cw+cw/2; if(i===0) ctx.moveTo(x,toY(c.c)); else ctx.lineTo(x,toY(c.c)); });
-    ctx.strokeStyle = `rgba(${col},1)`; ctx.lineWidth = 1.5; ctx.stroke();
-  }
-
-  // price line
-  const lastY = toY(prices[activeMkt]);
-  ctx.strokeStyle = `rgba(${col},0.4)`; ctx.setLineDash([4,4]); ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(0,lastY); ctx.lineTo(W,lastY); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = `rgba(${col},0.88)`; ctx.fillRect(W-92, lastY-10, 92, 20);
-  ctx.fillStyle = '#000'; ctx.font = 'bold 9px JetBrains Mono';
-  ctx.fillText(fmt(prices[activeMkt]), W-88, lastY+4);
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function init() {
+  buildTicker();
+  renderGauges();
+  renderTopGauges();
+  renderExtraSections();
+  updateDuration(6048);
+  updateSlider(document.getElementById('dur-slider'));
+  startClock();
+  startBlock();
+  startPriceFeed();
 }
 
-// ── TIMEFRAME ─────────────────────────────────────────────────
-function setTF(tf, el){
-  currentTF = tf;
-  // deactivate only TF buttons (those with data-tf)
-  document.querySelectorAll('#chartTbar .ct[data-tf]').forEach(b => b.classList.remove('on'));
-  el.classList.add('on');
-  buildCandles(activeMkt);
-  updateBadge();
-  drawChart();
-  toast('📊 Timeframe: '+tf, 'info');
-}
-
-// ── CHART TYPE ────────────────────────────────────────────────
-function setChartType(type, el){
-  chartType = type;
-  // deactivate only chart-type buttons (those with data-ct)
-  document.querySelectorAll('#chartTbar .ct[data-ct]').forEach(b => b.classList.remove('on'));
-  el.classList.add('on');
-  updateBadge();
-  drawChart();
-}
-
-function updateBadge(){
-  const b = document.getElementById('tfBadge');
-  if(b) b.textContent = currentTF + ' · ' + chartType.charAt(0).toUpperCase()+chartType.slice(1);
-}
-
-// ── TICKER ────────────────────────────────────────────────────
-(function(){
-  const ticks = [
-    {s:'BTC/USDT',p:'$84,231',c:'+2.34%',u:1},{s:'MOTO/USDT',p:'$0.4821',c:'+8.12%',u:1},
-    {s:'PILL/USDT',p:'$0.1337',c:'-3.20%',u:0},{s:'ETH/USDT',p:'$3,241',c:'+1.12%',u:1},
-    {s:'⚡ PerpForge',p:'Bitcoin L1',c:'Perps Live',u:1},{s:'50× Leverage',p:'BTC-margined',c:'LIVE',u:1},
-    {s:'Protocol Fee',p:'0.10%',c:'→ LPs',u:1},{s:'MOTO OP_20',p:'Perp Market',c:'LIVE',u:1},
-    {s:'PILL OP_20',p:'Perp Market',c:'LIVE',u:1},{s:'#opnetvibecode',p:'OP_NET',c:'Mar 17 Mainnet',u:1},
+// ═══════════════════════════════════════════════
+// TICKER
+// ═══════════════════════════════════════════════
+function buildTicker() {
+  const items = [
+    { label: 'BTC PRICE', val: `$${fmt(state.btcPrice)}`, cls: 'pos' },
+    { label: 'TOTAL LOCKED', val: `${state.lockAmount.toFixed(3)} BTC`, cls: '' },
+    { label: 'ACTIVE GAUGES', val: `${state.gauges.length} GAUGES`, cls: '' },
+    { label: 'TOTAL VOTES', val: `${fmtI(totalVotes())} veBTC`, cls: 'pos' },
+    { label: 'TOTAL BRIBES', val: `${totalBribes().toFixed(3)} BTC`, cls: 'pos' },
+    { label: 'EPOCH', val: 'WEEK 3 · LIVE', cls: 'pos' },
+    { label: 'MAX LOCK', val: '4 YEARS · 210,240 BLOCKS', cls: '' },
+    { label: 'CONTRACT', val: 'opt1sqq...chl2zh', cls: '' },
+    { label: 'NETWORK', val: 'BITCOIN L1 · OP_NET', cls: '' },
+    { label: 'BLOCK', val: `#${fmtI(state.block)}`, cls: '' },
   ];
-  const all = [...ticks,...ticks].map(t =>
-    `<div class="tick">${t.s} <b>${t.p}</b> <span class="${t.u?'up':'dn'}">${t.c}</span></div>`
+  const html = items.map(i =>
+    `<div class="ticker-item"><span class="label">${i.label}</span><span class="val ${i.cls}">${i.val}</span></div>`
   ).join('');
-  document.getElementById('tickerTrack').innerHTML = all+all;
-})();
+  const t = document.getElementById('ticker');
+  t.innerHTML = html + html; // duplicate for seamless loop
+}
 
-// ── PRICE UPDATE ──────────────────────────────────────────────
-function updatePrice(){
-  Object.keys(prices).forEach(sym => {
-    const v = vols[sym] * (tfMults[currentTF]||1) * 0.05;
-    prices[sym] = Math.max(prices[sym]*0.001, prices[sym]+(Math.random()-.48)*vols[sym]);
-    const cd = candles[sym];
-    if(!cd || cd.length===0) return;
-    const last = cd[cd.length-1];
-    if(Math.random() < 0.2){
-      const mul = tfMults[currentTF]||1;
-      const c = genC(prices[sym], vols[sym]*mul);
-      cd.push(c); if(cd.length > 120) cd.shift();
-    } else {
-      last.c = prices[sym];
-      last.h = Math.max(last.h, prices[sym]);
-      last.l = Math.min(last.l, prices[sym]);
-    }
+// ═══════════════════════════════════════════════
+// GAUGES
+// ═══════════════════════════════════════════════
+function renderGauges() {
+  const total = totalVotes();
+  const html = state.gauges.map((g, i) => {
+    const pct = total > 0 ? (g.votes / total * 100) : 0;
+    const bribePct = g.bribes > 0 ? Math.min(100, g.bribes / 0.05 * 100) : 0;
+    const isTop = i === 0;
+    return `
+    <div class="gauge-card ${isTop ? 'top-gauge' : ''}" id="gc-${g.id}">
+      <div class="gauge-header">
+        <div class="gauge-id">${String(g.id).padStart(2,'0')}</div>
+        <div style="flex:1;margin:0 12px">
+          <div class="gauge-name">${g.name}<small>${g.desc}</small></div>
+        </div>
+        <div class="bribe-badge ${g.bribes > 0.02 ? 'hot' : ''}">${g.bribes.toFixed(3)} BTC</div>
+      </div>
+      <div class="vote-bar-wrap">
+        <div class="vote-bar-labels">
+          <span class="vbl-k">VOTES</span>
+          <span class="vbl-v">${fmtI(g.votes)} veBTC · ${pct.toFixed(1)}%</span>
+        </div>
+        <div class="vote-bar"><div class="vote-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="vote-bar-wrap">
+        <div class="vote-bar-labels">
+          <span class="vbl-k">BRIBES</span>
+          <span class="vbl-v" style="color:var(--green)">${g.bribes.toFixed(4)} BTC</span>
+        </div>
+        <div class="vote-bar bribe"><div class="vote-bar-fill" style="width:${bribePct}%"></div></div>
+      </div>
+      <div class="gauge-footer">
+        <input class="gauge-vote-input" id="vi-${g.id}" type="number" placeholder="veBTC votes" min="0"/>
+        <button class="gauge-vote-btn" onclick="voteGauge(${g.id})">⚡ VOTE</button>
+      </div>
+      <div class="gauge-actions">
+        <button class="gauge-bribe-btn" onclick="openBribeModal(${g.id},'${g.name}')">💰 BRIBE</button>
+        <button class="gauge-claim-btn" onclick="claimBribes(${g.id})">🎁 CLAIM BRIBES</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('gauge-list').innerHTML = html;
+  renderExtraSections();
+}
+
+function renderTopGauges() {
+  const total = totalVotes();
+  const sorted = [...state.gauges].sort((a,b)=>b.votes-a.votes);
+  const html = sorted.map((g,i) => {
+    const pct = total > 0 ? (g.votes / total * 100) : 0;
+    return `
+    <div class="stat-row">
+      <span class="sk">#${i+1} ${g.name}</span>
+      <span class="sv orange">${pct.toFixed(1)}%</span>
+    </div>`;
+  }).join('');
+  document.getElementById('top-gauges-list').innerHTML = html;
+}
+
+function totalVotes() { return state.gauges.reduce((s,g)=>s+g.votes,0) }
+function totalBribes() { return state.gauges.reduce((s,g)=>s+g.bribes,0) }
+
+// ═══════════════════════════════════════════════
+// LOCK
+// ═══════════════════════════════════════════════
+function updateDuration(val) {
+  curDuration = parseInt(val);
+  const slider = document.getElementById('dur-slider');
+  slider.value = val;
+  const pct = ((val - 1008) / (210240 - 1008) * 100).toFixed(1);
+  slider.style.setProperty('--val', pct + '%');
+
+  // label
+  let label = `~${fmtI(curDuration)} blocks`;
+  if (curDuration < 10000) label = `~${Math.round(curDuration/1008)} weeks`;
+  else if (curDuration < 78624) label = `~${Math.round(curDuration/26208)} months`;
+  else label = `~${(curDuration/52416).toFixed(1)} years`;
+  document.getElementById('dur-label').textContent = label + ` (${fmtI(curDuration)} blocks)`;
+
+  // update preset active state
+  const presets = { 6048:'1W', 26208:'1M', 78624:'3M', 157248:'6M', 210240:'4YR' };
+  document.querySelectorAll('.preset').forEach(p => {
+    p.classList.toggle('active', presets[curDuration] === p.textContent);
   });
 
-  const p = prices[activeMkt], up = pct(activeMkt) > 0;
-  const fBTC = fmt(prices.BTC);
+  // timeline
+  const tl = (pct / 100 * 100).toFixed(0);
+  document.getElementById('tl-fill').style.width = tl + '%';
+  document.getElementById('tl-expiry').textContent = `~${fmtI(curDuration)} blocks`;
+  document.getElementById('tl-end').textContent = fmtI(state.block + curDuration);
 
-  // nav
-  document.getElementById('navP').textContent = fBTC;
-  const navC = document.getElementById('navC');
-  navC.textContent = (pct('BTC')>0?'+':'')+pct('BTC').toFixed(2)+'%';
-  navC.className = 'pc-chg '+(pct('BTC')>0?'up':'dn');
-
-  // chart overlay
-  const cPriceEl = document.getElementById('cPrice');
-  cPriceEl.textContent = fmt(p); cPriceEl.className = 'co-price '+(up?'up':'dn');
-  const cChgEl = document.getElementById('cChg');
-  cChgEl.textContent = (up?'▲ +':'▼ ')+Math.abs(p-bases[activeMkt]).toFixed(p>1?2:4)+' ('+Math.abs(pct(activeMkt)).toFixed(2)+'%)';
-  cChgEl.className = 'co-chg '+(up?'up':'dn');
-
-  // stats ribbon
-  document.getElementById('srMark').textContent = fmt(prices[activeMkt]);
-  document.getElementById('srMOTO').textContent = fmt(prices.MOTO);
-  document.getElementById('srPILL').textContent = fmt(prices.PILL);
-
-  // mkt bar
-  document.getElementById('mktBTC').textContent = fmt(prices.BTC);
-  document.getElementById('mktETH').textContent = fmt(prices.ETH);
-  document.getElementById('mktMOTO').textContent = fmt(prices.MOTO);
-  document.getElementById('mktPILL').textContent = fmt(prices.PILL);
-
-  // token pills
-  ['BTC','MOTO','PILL'].forEach(s => {
-    const pel = document.getElementById('pill'+s);
-    const cel = document.getElementById('pill'+s+'c');
-    if(pel) pel.textContent = fmt(prices[s]);
-    if(cel){ const u=pct(s)>0; cel.textContent=(u?'+':'')+pct(s).toFixed(2)+'%'; cel.className='tok-chg '+(u?'up':'dn'); }
-  });
-
-  // token cards
-  const tc1 = document.getElementById('tcMOTOp'); if(tc1) tc1.textContent = fmt(prices.MOTO);
-  const tc2 = document.getElementById('tcPILLp'); if(tc2) tc2.textContent = fmt(prices.PILL);
-
-  // ob mid
-  const obMidEl = document.getElementById('obMid');
-  obMidEl.textContent = fmt(p); obMidEl.className = 'ob-mid-p '+(up?'up':'dn');
-
-  calcTrade(); updateOB(); updatePosPnL(); drawChart();
+  updateLockPreview();
 }
 
-setInterval(updatePrice, 2200);
-setInterval(() => { blockN++; document.getElementById('navB').textContent = blockN.toLocaleString(); addTF(); }, 9000);
-setInterval(() => { const el = document.getElementById('cTime'); if(el) el.textContent = new Date().toLocaleTimeString(); }, 1000);
+function setDuration(val) { updateDuration(val) }
 
-// ── MARKET SELECT ─────────────────────────────────────────────
-function selectMarket(sym){
-  activeMkt = sym;
-  document.querySelectorAll('.mkt-pair').forEach(p => p.classList.remove('on'));
-  const pe = document.getElementById('pair-'+sym); if(pe) pe.classList.add('on');
-  const lbl = sym+'/USDT';
-  document.getElementById('activeMktLbl').textContent = lbl;
-  document.getElementById('obMkt').textContent = lbl;
-  document.getElementById('infoMkt').textContent = lbl;
-  buildCandles(sym);
-  drawChart();
-  toast('📈 Market: '+lbl, 'info');
+function updateLockPreview() {
+  const amt = parseFloat(document.getElementById('lock-amount').value) || 0;
+  const power = (amt * curDuration / MAX_LOCK);
+  const ratio = (curDuration / MAX_LOCK * 100).toFixed(2);
+  let dur = `${fmtI(curDuration)} blocks`;
+
+  document.getElementById('prev-amount').textContent = `${amt.toFixed(8)} BTC`;
+  document.getElementById('prev-dur').textContent = dur;
+  document.getElementById('prev-power').textContent = `${power.toFixed(4)} veBTC`;
+  document.getElementById('prev-ratio').textContent = `${ratio}% of max`;
+
+  // ring
+  const ringPct = Math.min(100, curDuration / MAX_LOCK * 100);
+  updateRing(ringPct, power);
 }
 
-// ── ORDER BOOK ────────────────────────────────────────────────
-function updateOB(){
-  const p = prices[activeMkt];
-  const sp = p > 100 ? 11 : p > 1 ? 0.005 : 0.0002;
-  const asks=[], bids=[];
-  for(let i=0;i<7;i++){
-    asks.push({p:(p+(i+1)*sp+Math.random()*sp*.5).toFixed(p>1?2:4), s:(Math.random()*1.8+.08).toFixed(3)});
-    bids.push({p:(p-(i+1)*sp-Math.random()*sp*.5).toFixed(p>1?2:4), s:(Math.random()*1.8+.08).toFixed(3)});
-  }
-  const mx = Math.max(...asks.map(a=>+a.s), ...bids.map(b=>+b.s));
-  const dec = p>1?2:4;
-  document.getElementById('askRows').innerHTML = asks.reverse().map(a =>
-    `<div class="ob-r"><div class="ob-bar a" style="width:${+a.s/mx*100}%"></div><span class="a">$${(+a.p).toLocaleString('en',{minimumFractionDigits:dec,maximumFractionDigits:dec})}</span><span class="q">${a.s}</span><span class="q">${(+a.p*+a.s).toFixed(2)}</span></div>`
-  ).join('');
-  document.getElementById('bidRows').innerHTML = bids.map(b =>
-    `<div class="ob-r"><div class="ob-bar b" style="width:${+b.s/mx*100}%"></div><span class="b">$${(+b.p).toLocaleString('en',{minimumFractionDigits:dec,maximumFractionDigits:dec})}</span><span class="q">${b.s}</span><span class="q">${(+b.p*+b.s).toFixed(2)}</span></div>`
-  ).join('');
-  document.getElementById('obSpr').textContent = '$'+Math.abs((+asks[asks.length-1].p)-(+bids[0].p)).toFixed(dec);
+function updateSlider(el) {
+  const pct = ((el.value - el.min) / (el.max - el.min) * 100).toFixed(1);
+  el.style.setProperty('--val', pct + '%');
 }
 
-// ── TRADES FEED ───────────────────────────────────────────────
-function addTF(){
-  const buy = Math.random() > .44, p = prices[activeMkt];
-  const dp = p>1 ? (p+(Math.random()-.5)*.01*p).toFixed(2) : (p+(Math.random()-.5)*.01*p).toFixed(4);
-  const tf = document.getElementById('tfBody');
-  const d = document.createElement('div'); d.className = 'tf-row';
-  d.innerHTML = `<span class="${buy?'buy':'sell'}">$${dp}</span><span class="${buy?'buy':'sell'}">${(Math.random()*2+.01).toFixed(3)}</span><span class="g">${new Date().toLocaleTimeString()}</span>`;
-  tf.insertBefore(d, tf.firstChild);
-  if(tf.children.length > 18) tf.removeChild(tf.lastChild);
-}
-for(let i=0;i<7;i++) addTF();
-
-// ── COLLATERAL ────────────────────────────────────────────────
-function setCollateral(tok, el){
-  collateral = tok;
-  document.querySelectorAll('#colBTC,#colMOTO,#colPILL').forEach(b => b.classList.remove('on'));
-  el.classList.add('on');
-  const lbl = document.getElementById('colSymLbl');
-  lbl.textContent = tok;
-  lbl.className = 'fsym'+(tok==='MOTO'?' moto-c':tok==='PILL'?' pill-c':'');
-  if(isConn) document.getElementById('userBal').textContent = fmtBal(bals[tok], tok);
-  calcTrade();
-}
-function fmtBal(v, tok){ return tok==='BTC' ? v.toFixed(4)+' BTC' : Math.floor(v)+' '+tok; }
-
-// ── TRADE CALC ────────────────────────────────────────────────
-function calcTrade(){
-  const m = parseFloat(document.getElementById('marginIn').value)||0;
-  const colUSD = m * prices[collateral];
-  const szUSD = colUSD * lev;
-  const fee = szUSD * .001;
-  const mp = prices[activeMkt];
-  document.getElementById('posSz').textContent = '$'+szUSD.toFixed(2);
-  document.getElementById('entryP').textContent = fmt(mp);
-  document.getElementById('feeP').textContent = fee > 0 ? '$'+fee.toFixed(4) : '—';
-  document.getElementById('colUSD').textContent = colUSD > 0 ? '$'+colUSD.toFixed(2) : '—';
-  if(m > 0){
-    const lr = 1/lev*.95;
-    const lp = tradeSide==='long' ? mp*(1-lr) : mp*(1+lr);
-    document.getElementById('liqP').textContent = fmt(lp);
-  } else {
-    document.getElementById('liqP').textContent = '—';
-  }
-}
-function onLev(v){ lev=parseInt(v); document.getElementById('levN').textContent=v+'×'; calcTrade(); }
-function setLev(v){ document.getElementById('levS').value=v; onLev(v); }
-function setMax(){ if(!isConn){toast('⚠️ Connect wallet first','err');return;} document.getElementById('marginIn').value=bals[collateral].toFixed(collateral==='BTC'?4:0); calcTrade(); }
-function setOT(el){ document.querySelectorAll('.ot').forEach(b=>b.classList.remove('on')); el.classList.add('on'); }
-function setSide(s, el){
-  tradeSide = s;
-  document.querySelectorAll('.st-btn').forEach(b => b.classList.remove('on')); el.classList.add('on');
-  const eb = document.getElementById('execBtn');
-  eb.className = 'exec '+s;
-  eb.textContent = s==='long' ? '⚡ OPEN LONG' : '⚡ OPEN SHORT';
-  calcTrade();
+function setMax(id) {
+  document.getElementById(id).value = '1.0';
+  updateLockPreview();
 }
 
-// ── WALLET ───────────────────────────────────────────────────
-async function connectWallet(){
-  const btn = document.getElementById('walletBtn');
-  btn.textContent = 'Connecting...'; btn.disabled = true;
-  await sl(1600);
-  isConn = true;
-  btn.textContent = 'bc1q...4f2a'; btn.classList.add('on'); btn.disabled = false;
-  document.getElementById('userBal').textContent = fmtBal(bals[collateral], collateral);
-  document.getElementById('lpBal').textContent = '0.250 BTC / 1200 MOTO / 8500 PILL';
-  toast('✅ Wallet connected — BTC, MOTO & PILL detected', 'ok');
+function updateRing(pct, power) {
+  const circumference = 195;
+  const offset = circumference - (pct / 100 * circumference);
+  document.getElementById('ring-fill').style.strokeDashoffset = offset;
+  document.getElementById('ring-pct').textContent = Math.round(pct) + '%';
+  document.getElementById('ri-vepower').textContent = power.toFixed(4);
+  document.getElementById('ri-avail').textContent = (power - (state.votesUsed||0)).toFixed(4);
 }
 
-// ── OPEN POSITION ─────────────────────────────────────────────
-async function openPos(){
-  if(!isConn){ toast('⚠️ Connect wallet first','err'); return; }
-  const m = parseFloat(document.getElementById('marginIn').value);
-  if(!m||m<=0){ toast('⚠️ Enter collateral amount','err'); return; }
-  if(m > bals[collateral]){ toast('⚠️ Insufficient '+collateral+' balance','err'); return; }
-  const btn = document.getElementById('execBtn'), orig = btn.textContent;
-  btn.textContent = '⏳ Confirming...'; btn.disabled = true;
-  await sl(2000);
-  const colUSD = m*prices[collateral], szUSD = colUSD*lev, fee = szUSD*.001;
-  const mp = prices[activeMkt], lr = 1/lev*.95;
-  const lp = tradeSide==='long' ? mp*(1-lr) : mp*(1+lr);
-  positions.push({id:Date.now(), market:activeMkt+'/USDT', sym:activeMkt, side:tradeSide, colTok:collateral, colAmt:m, colUSD, szUSD, entry:mp, liq:lp, pnl:0});
-  bals[collateral] -= m;
-  document.getElementById('posCount').textContent = positions.length;
-  renderPositions();
-  toast(`⚡ ${tradeSide.toUpperCase()} $${szUSD.toFixed(0)} ${activeMkt}/USDT @ ${fmt(mp)}`, 'ok');
-  btn.textContent = orig; btn.disabled = false;
-  document.getElementById('marginIn').value = ''; calcTrade();
+function lockBTC() {
+  const amt = parseFloat(document.getElementById('lock-amount').value);
+  if (!amt || amt <= 0) { showToast('Error', 'Enter a BTC amount', 'red'); return; }
+  if (!state.connected) { showToast('Wallet Required', 'Connect OP_WALLET to lock BTC', 'orange'); return; }
+
+  const power = amt * curDuration / MAX_LOCK;
+  state.lockAmount = amt;
+  state.lockExpiry = state.block + curDuration;
+  state.vePower = power;
+  state.votesUsed = 0;
+
+  document.getElementById('lock-status').textContent = 'LOCKED ✓';
+  document.getElementById('lock-status').className = 'panel-badge green';
+
+  // update unlock tab
+  document.getElementById('unlock-no-lock').style.display = 'none';
+  document.getElementById('unlock-has-lock').style.display = 'block';
+  document.getElementById('ul-amount').textContent = `${amt.toFixed(6)} BTC`;
+  document.getElementById('ul-expiry').textContent = `Block ${fmtI(state.lockExpiry)}`;
+  document.getElementById('ul-power').textContent = `${power.toFixed(4)} veBTC`;
+
+  // update allocation bar
+  document.getElementById('at-total').textContent = power.toFixed(2);
+  document.getElementById('at-used').textContent = '0.00';
+
+  updateMyPosition();
+  showToast('BTC Locked ✓', `${amt.toFixed(6)} BTC locked for ${fmtI(curDuration)} blocks. You have ${power.toFixed(4)} vePower.`, 'green');
+
+  // method: 0x4C4F434B
+  console.log(`[OP_NET] lock(${amt}, ${curDuration}) → method 0x4C4F434B`);
 }
 
-function updatePosPnL(){
-  positions.forEach(p => {
-    const mp = prices[p.sym];
-    p.pnl = (p.side==='long' ? (mp-p.entry)/p.entry : (p.entry-mp)/p.entry) * p.szUSD;
-  });
-  if(positions.length > 0) renderPositions();
+function unlockBTC() {
+  state.lockAmount = 0; state.lockExpiry = 0; state.vePower = 0; state.votesUsed = 0;
+  document.getElementById('lock-status').textContent = 'NO LOCK';
+  document.getElementById('lock-status').className = 'panel-badge';
+  document.getElementById('unlock-no-lock').style.display = 'block';
+  document.getElementById('unlock-has-lock').style.display = 'none';
+  updateMyPosition();
+  showToast('BTC Unlocked', 'Your BTC has been returned to your wallet.', 'green');
+  console.log('[OP_NET] unlock() → method 0x554E4C4B');
 }
 
-function renderPositions(){
-  if(positions.length===0){
-    document.getElementById('posBody').innerHTML = '<tr><td colspan="9"><div class="empty"><div class="empty-i">📭</div><div class="empty-t">No open positions.</div></div></td></tr>';
+// ═══════════════════════════════════════════════
+// VOTE
+// ═══════════════════════════════════════════════
+function voteGauge(gaugeId) {
+  const votes = parseFloat(document.getElementById(`vi-${gaugeId}`).value);
+  if (!votes || votes <= 0) { showToast('Error', 'Enter vote amount', 'red'); return; }
+  if (!state.connected) { showToast('Wallet Required', 'Connect OP_WALLET to vote', 'orange'); return; }
+  if (state.vePower <= 0) { showToast('No vePower', 'Lock BTC first to get voting power', 'orange'); return; }
+
+  const available = state.vePower - state.votesUsed;
+  if (votes > available) { showToast('Exceeds Power', `Only ${available.toFixed(4)} veBTC available`, 'red'); return; }
+
+  const g = state.gauges.find(x => x.id === gaugeId);
+  g.votes += votes;
+  g.myVotes += votes;
+  state.votesUsed += votes;
+
+  document.getElementById(`vi-${gaugeId}`).value = '';
+
+  // update allocation bar
+  const usedPct = (state.votesUsed / state.vePower * 100).toFixed(0);
+  document.getElementById('at-fill').style.width = usedPct + '%';
+  document.getElementById('at-used').textContent = state.votesUsed.toFixed(2);
+  document.getElementById('ri-used').textContent = state.votesUsed.toFixed(4);
+  document.getElementById('ri-avail').textContent = (state.vePower - state.votesUsed).toFixed(4);
+
+  renderGauges(); renderTopGauges(); updateMyPosition();
+  showToast('Voted ✓', `${votes.toFixed(2)} veBTC → ${g.name}`, 'green');
+  console.log(`[OP_NET] vote(${gaugeId}, ${votes}) → method 0x564F5445`);
+}
+
+// ═══════════════════════════════════════════════
+// CREATE GAUGE
+// ═══════════════════════════════════════════════
+function createGauge() {
+  if (!state.connected) { showToast('Wallet Required', 'Connect OP_WALLET to create a gauge', 'orange'); return; }
+  const newId = state.gauges.length + 1;
+  state.gauges.push({ id: newId, name: `Gauge #${newId}`, desc: 'User created', votes: 0, bribes: 0, myVotes: 0 });
+  renderGauges(); renderTopGauges();
+  showToast('Gauge Created ✓', `Gauge #${newId} deployed to Bitcoin L1`, 'green');
+  console.log('[OP_NET] createGauge() → method 0x43524741');
+}
+
+// ═══════════════════════════════════════════════
+// BRIBE
+// ═══════════════════════════════════════════════
+function openBribeModal(gaugeId, name) {
+  bribeTargetGauge = gaugeId;
+  document.getElementById('bribe-gauge-name').textContent = name;
+  document.getElementById('bribe-modal').classList.add('open');
+}
+
+function submitBribe() {
+  const amt = parseFloat(document.getElementById('bribe-amount').value);
+  if (!amt || amt <= 0) { showToast('Error', 'Enter bribe amount', 'red'); return; }
+  if (!state.connected) { showToast('Wallet Required', 'Connect OP_WALLET to bribe', 'orange'); return; }
+
+  const g = state.gauges.find(x => x.id === bribeTargetGauge);
+  g.bribes += amt;
+  closeModal('bribe-modal');
+  document.getElementById('bribe-amount').value = '';
+  renderGauges(); renderTopGauges();
+  showToast('Bribe Submitted ✓', `${amt.toFixed(4)} BTC bribed to ${g.name}`, 'green');
+  console.log(`[OP_NET] bribe(${bribeTargetGauge}, ${amt}) → method 0x42524942`);
+}
+
+function claimBribes(gaugeId) {
+  if (!state.connected) { showToast('Wallet Required', 'Connect OP_WALLET to claim', 'orange'); return; }
+  const g = state.gauges.find(x => x.id === gaugeId);
+  if (g.myVotes <= 0) { showToast('No Votes', `You have no votes in ${g.name}`, 'red'); return; }
+  const total = totalVotes();
+  const claimable = total > 0 ? (g.bribes * g.myVotes / total) : 0;
+  if (claimable <= 0) { showToast('Nothing to Claim', 'No bribes available for this gauge', 'red'); return; }
+  showToast('Bribes Claimed ✓', `${claimable.toFixed(6)} BTC claimed from ${g.name}`, 'green');
+  console.log(`[OP_NET] claimBribes(${gaugeId}) → method 0x434C4149`);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open') }
+
+// ═══════════════════════════════════════════════
+// MY POSITION
+// ═══════════════════════════════════════════════
+function updateMyPosition() {
+  if (state.vePower <= 0) {
+    document.getElementById('my-pos-content').innerHTML = `
+      <div class="no-pos" style="padding:12px 0">
+        <div class="np-icon">👤</div>
+        <div>No active position</div>
+        <div style="margin-top:4px;font-size:10px">Lock BTC to start earning</div>
+      </div>`;
     return;
   }
-  document.getElementById('posBody').innerHTML = positions.map(p => {
-    const l = Math.round(p.szUSD/p.colUSD), pg = p.pnl>=0, mp = prices[p.sym];
-    return `<tr><td>${p.market}</td><td><div class="pbadge ${p.side}">${p.side.toUpperCase()} ${l}×</div></td><td>$${p.szUSD.toFixed(0)}</td><td>${p.colAmt.toFixed(p.colTok==='BTC'?4:0)} ${p.colTok}</td><td>${fmt(p.entry)}</td><td>${fmt(mp)}</td><td style="color:var(--red)">${fmt(p.liq)}</td><td style="color:var(--${pg?'green':'red'})">${pg?'+':''}$${p.pnl.toFixed(2)}</td><td><button class="close-btn" onclick="closePos(${p.id})">Close</button></td></tr>`;
+  const usedPct = state.vePower > 0 ? (state.votesUsed / state.vePower * 100).toFixed(0) : 0;
+  document.getElementById('my-pos-content').innerHTML = `
+    <div class="pos-card">
+      <div class="pos-card-title">Active Lock</div>
+      <div class="stat-row"><span class="sk">Locked</span><span class="sv orange">${state.lockAmount.toFixed(6)} BTC</span></div>
+      <div class="stat-row"><span class="sk">vePower</span><span class="sv green">${state.vePower.toFixed(4)}</span></div>
+      <div class="stat-row"><span class="sk">Votes Used</span><span class="sv">${state.votesUsed.toFixed(4)}</span></div>
+      <div class="stat-row"><span class="sk">Available</span><span class="sv green">${(state.vePower-state.votesUsed).toFixed(4)}</span></div>
+      <div class="stat-row"><span class="sk">Expiry</span><span class="sv">Block ${fmtI(state.lockExpiry)}</span></div>
+    </div>
+    <div class="pos-card">
+      <div class="pos-card-title">My Gauge Votes</div>
+      ${state.gauges.filter(g=>g.myVotes>0).map(g=>`
+        <div class="stat-row"><span class="sk">${g.name}</span><span class="sv orange">${g.myVotes.toFixed(2)}</span></div>
+      `).join('') || '<div style="font-family:var(--font-mono);font-size:10px;color:var(--muted2);padding:4px 0">No votes cast yet</div>'}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// WALLET
+// ═══════════════════════════════════════════════
+function connectWallet() {
+  if (state.connected) return;
+  state.connected = true;
+  document.getElementById('connect-btn').textContent = 'bc1p...4x7z ✓';
+  document.getElementById('connect-btn').style.borderColor = 'var(--green)';
+  document.getElementById('connect-btn').style.color = 'var(--green)';
+  document.getElementById('btc-bal').textContent = '2.415 BTC';
+  showToast('Wallet Connected ✓', 'OP_WALLET connected to Bitcoin L1', 'green');
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function switchNav(btn, sectionId) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.nav-section').forEach(s => s.style.display = 'none');
+  document.getElementById(sectionId).style.display = '';
+}
+
+function switchTab(btn, tabId) {
+  const panel = btn.closest('.panel');
+  panel.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  panel.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// CLOCKS & FEEDS
+// ═══════════════════════════════════════════════
+function startClock() {
+  function tick() {
+    const diff = Math.max(0, state.epochEnd - Date.now());
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    document.getElementById('ep-d').textContent = String(d).padStart(2,'0');
+    document.getElementById('ep-h').textContent = String(h).padStart(2,'0');
+    document.getElementById('ep-m').textContent = String(m).padStart(2,'0');
+    document.getElementById('ep-s').textContent = String(s).padStart(2,'0');
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+function startBlock() {
+  setInterval(() => {
+    state.block += 1;
+    document.getElementById('block-num').textContent = fmtI(state.block);
+    document.getElementById('tl-start').textContent = fmtI(state.block);
+    document.getElementById('tl-end').textContent = fmtI(state.block + curDuration);
+  }, 10000);
+}
+
+function startPriceFeed() {
+  setInterval(() => {
+    const change = (Math.random() - 0.48) * 80;
+    state.btcPrice = Math.max(80000, state.btcPrice + change);
+    const el = document.getElementById('btc-price');
+    el.textContent = '$' + fmt(state.btcPrice);
+    el.classList.remove('flashing');
+    void el.offsetWidth;
+    el.classList.add('flashing');
+  }, 4000);
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+let toastTimer = null;
+function showToast(title, msg, type = 'green') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  const colors = { green: 'var(--green)', orange: 'var(--orange)', red: 'var(--red)' };
+  t.style.borderColor = colors[type] || colors.green;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// ═══════════════════════════════════════════════
+// COPY CONTRACT
+// ═══════════════════════════════════════════════
+function copyContract() {
+  navigator.clipboard.writeText(CONTRACT).then(() => showToast('Copied ✓', CONTRACT, 'orange')).catch(() => {});
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function fmt(n) { return Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) }
+function fmtI(n) { return Math.round(n).toLocaleString('en-US') }
+
+// CLOSE MODAL ON OVERLAY CLICK
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open') });
+});
+
+// SLIDER LIVE UPDATE
+document.getElementById('dur-slider').addEventListener('input', function() {
+  updateSlider(this);
+  updateDuration(this.value);
+});
+
+function renderExtraSections() {
+  const total = totalVotes();
+
+  // GAUGES SECTION — full cards
+  const gFull = state.gauges.map(g => {
+    const pct = total > 0 ? (g.votes / total * 100) : 0;
+    return `<div class="gauge-card">
+      <div class="gauge-header">
+        <div class="gauge-id">${String(g.id).padStart(2,'0')}</div>
+        <div style="flex:1;margin:0 12px"><div class="gauge-name">${g.name}<small>${g.desc}</small></div></div>
+        <div class="bribe-badge ${g.bribes > 0.02 ? 'hot' : ''}">${g.bribes.toFixed(3)} BTC</div>
+      </div>
+      <div class="vote-bar-wrap">
+        <div class="vote-bar-labels"><span class="vbl-k">VOTES</span><span class="vbl-v">${fmtI(g.votes)} veBTC · ${pct.toFixed(1)}%</span></div>
+        <div class="vote-bar"><div class="vote-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="gauge-footer">
+        <input class="gauge-vote-input" id="vi2-${g.id}" type="number" placeholder="veBTC votes"/>
+        <button class="gauge-vote-btn" onclick="voteGauge(${g.id})">⚡ VOTE</button>
+      </div>
+      <div class="gauge-actions">
+        <button class="gauge-bribe-btn" onclick="openBribeModal(${g.id},'${g.name}')">💰 BRIBE</button>
+        <button class="gauge-claim-btn" onclick="claimBribes(${g.id})">🎁 CLAIM</button>
+      </div>
+    </div>`;
   }).join('');
+  const gEl = document.getElementById('gauges-full-list');
+  if (gEl) gEl.innerHTML = gFull;
+
+  // BRIBES SECTION
+  const bFull = state.gauges.map(g => {
+    const vPct = total > 0 ? (g.votes / total * 100) : 0;
+    return `<div class="gauge-card">
+      <div class="gauge-header">
+        <div class="gauge-id">${String(g.id).padStart(2,'0')}</div>
+        <div style="flex:1;margin:0 12px"><div class="gauge-name">${g.name}<small>${g.desc}</small></div></div>
+      </div>
+      <div class="stat-row"><span class="sk">Total Bribes</span><span class="sv green">${g.bribes.toFixed(4)} BTC</span></div>
+      <div class="stat-row"><span class="sk">Gauge Votes</span><span class="sv orange">${fmtI(g.votes)} veBTC (${vPct.toFixed(1)}%)</span></div>
+      <div class="stat-row"><span class="sk">Bribe/Vote Ratio</span><span class="sv">${g.votes > 0 ? (g.bribes/g.votes*1e6).toFixed(4) : '0'} sat/veBTC</span></div>
+      <div class="gauge-actions" style="margin-top:12px">
+        <button class="gauge-bribe-btn" onclick="openBribeModal(${g.id},'${g.name}')">💰 ADD BRIBE</button>
+        <button class="gauge-claim-btn" onclick="claimBribes(${g.id})">🎁 CLAIM BRIBES</button>
+      </div>
+    </div>`;
+  }).join('');
+  const bEl = document.getElementById('bribes-list');
+  if (bEl) bEl.innerHTML = bFull;
+
+  // ANALYTICS BARS
+  const maxV = Math.max(...state.gauges.map(g => g.votes), 1);
+  const aBars = state.gauges.map(g => {
+    const pct = (g.votes / maxV * 100).toFixed(0);
+    const sharePct = total > 0 ? (g.votes / total * 100).toFixed(1) : '0.0';
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:4px">
+        <span style="color:var(--text)">${g.name}</span>
+        <span style="color:var(--orange)">${sharePct}% · ${fmtI(g.votes)} veBTC</span>
+      </div>
+      <div style="height:8px;background:var(--bg4);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--orange),var(--orange2));border-radius:4px;transition:width 1s ease"></div>
+      </div>
+    </div>`;
+  }).join('');
+  const aEl = document.getElementById('analytics-bars');
+  if (aEl) aEl.innerHTML = aBars;
+
+  // Update analytics stats
+  const anL = document.getElementById('an-locked');
+  if (anL) anL.innerHTML = `${state.lockAmount.toFixed(3)} <span>BTC</span>`;
+  const anG = document.getElementById('an-gauges');
+  if (anG) anG.innerHTML = `${state.gauges.length} <span>GAUGES</span>`;
+  const anV = document.getElementById('an-votes');
+  if (anV) anV.innerHTML = `${fmtI(total)} <span>veBTC</span>`;
+  const anB = document.getElementById('an-bribes');
+  if (anB) anB.innerHTML = `${totalBribes().toFixed(3)} <span>BTC</span>`;
 }
 
-async function closePos(id){
-  const i = positions.findIndex(p => p.id===id); if(i===-1) return;
-  const p = positions[i], fee = p.szUSD*.001;
-  bals[p.colTok] += p.colAmt + (p.pnl-fee)/prices[p.colTok];
-  const hb = document.getElementById('histBody');
-  const r = document.createElement('tr'), pg = p.pnl>=0;
-  r.innerHTML = `<td>${new Date().toLocaleTimeString()}</td><td>${p.market}</td><td><div class="pbadge ${p.side}">${p.side.toUpperCase()}</div></td><td>$${p.szUSD.toFixed(0)}</td><td>${fmt(p.entry)}</td><td>${fmt(prices[p.sym])}</td><td style="color:var(--${pg?'green':'red'})">${pg?'+':''}$${p.pnl.toFixed(2)}</td>`;
-  hb.insertBefore(r, hb.firstChild);
-  positions.splice(i, 1);
-  document.getElementById('posCount').textContent = positions.length;
-  renderPositions();
-  toast(`✅ Closed ${p.market}. PnL: ${pg?'+':''}$${p.pnl.toFixed(2)}`, 'ok');
-}
-
-// ── LP ────────────────────────────────────────────────────────
-function setLPCol(tok, el){
-  lpCollateral = tok;
-  document.querySelectorAll('#lpColBTC,#lpColMOTO,#lpColPILL').forEach(b => b.classList.remove('on'));
-  el.classList.add('on');
-  document.getElementById('lpSymLbl').textContent = tok;
-  calcLP();
-}
-function calcLP(){
-  const a = parseFloat(document.getElementById('lpAmt').value)||0;
-  const usd = a * prices[lpCollateral];
-  const shareP = poolUSD > 0 ? (usd/(poolUSD+usd)*100) : 100;
-  document.getElementById('lpShare').textContent = shareP.toFixed(2)+'%';
-  document.getElementById('lpUSDVal').textContent = '$'+usd.toFixed(2);
-  document.getElementById('lpDaily').textContent = '$'+(usd*.124/365).toFixed(4);
-}
-async function addLiq(){
-  const a = parseFloat(document.getElementById('lpAmt').value);
-  if(!a||a<=0){ toast('⚠️ Enter amount','err'); return; }
-  await sl(1400);
-  const usd = a*prices[lpCollateral];
-  const sh = totalSh===0 ? usd*1000 : usd*totalSh/poolUSD;
-  poolUSD+=usd; totalSh+=sh; myLPSh+=sh;
-  poolTokens[lpCollateral]+=a;
-  updateLPUI();
-  toast('✅ Added '+a+' '+lpCollateral+' ($'+usd.toFixed(2)+') to pool','ok');
-  document.getElementById('lpAmt').value='';
-}
-async function remLiq(){
-  const sh = parseFloat(document.getElementById('remSh').value);
-  if(!sh||sh>myLPSh){ toast('⚠️ Insufficient shares','err'); return; }
-  const payUSD = sh/totalSh*poolUSD;
-  poolUSD-=payUSD; totalSh-=sh; myLPSh-=sh;
-  updateLPUI();
-  toast('✅ Removed $'+payUSD.toFixed(2)+' from pool','ok');
-}
-function updateLPUI(){
-  document.getElementById('lpTVL').textContent = '$'+poolUSD.toFixed(2);
-  document.getElementById('srTVL').textContent = '$'+poolUSD.toFixed(2);
-  document.getElementById('mySh').textContent = myLPSh.toFixed(0);
-  const myUSD = totalSh>0 ? myLPSh/totalSh*poolUSD : 0;
-  document.getElementById('myPV').textContent = '$'+myUSD.toFixed(2);
-  document.getElementById('myFE').textContent = '$'+(myUSD*.124/365).toFixed(4);
-  document.getElementById('maxSh').textContent = myLPSh.toFixed(0);
-  document.getElementById('myPct').textContent = (totalSh>0?myLPSh/totalSh*100:0).toFixed(2)+'%';
-  document.getElementById('lpMOTObal').textContent = poolTokens.MOTO.toFixed(0)+' MOTO';
-  document.getElementById('lpPILLbal').textContent = poolTokens.PILL.toFixed(0)+' PILL';
-  document.getElementById('lpBTCbal').textContent = poolTokens.BTC.toFixed(4)+' BTC';
-}
-function setMaxSh(){ document.getElementById('remSh').value = myLPSh.toFixed(0); }
-function setLPTab(t, el){
-  document.querySelectorAll('.lpt').forEach(b=>b.classList.remove('on')); el.classList.add('on');
-  document.getElementById('lp-add').style.display = t==='add'?'block':'none';
-  document.getElementById('lp-remove').style.display = t==='remove'?'block':'none';
-}
-
-// ── LEADERBOARD ───────────────────────────────────────────────
-const leaders = [
-  {a:'bc1q...9a4f',mkt:'BTC/USDT',pnl:'+$8,423',wr:'68%',tr:47,vol:'$124K',u:1},
-  {a:'bc1q...2c7d',mkt:'MOTO/USDT',pnl:'+$6,109',wr:'61%',tr:33,vol:'$89K',u:1},
-  {a:'bc1q...5e1b',mkt:'PILL/USDT',pnl:'+$4,832',wr:'59%',tr:28,vol:'$67K',u:1},
-  {a:'bc1q...8g3a',mkt:'BTC/USDT',pnl:'+$3,210',wr:'55%',tr:21,vol:'$44K',u:1},
-  {a:'bc1q...1f9c',mkt:'MOTO/USDT',pnl:'-$412',wr:'41%',tr:19,vol:'$38K',u:0},
-  {a:'bc1q...4d7e',mkt:'PILL/USDT',pnl:'-$1,203',wr:'38%',tr:15,vol:'$29K',u:0},
-];
-document.getElementById('lbBody').innerHTML = leaders.map((l,i) =>
-  `<tr><td><b style="color:var(--orange)">${['🥇','🥈','🥉','4','5','6'][i]}</b></td><td>${l.a}</td><td style="font-family:'JetBrains Mono',monospace;font-size:10px">${l.mkt}</td><td style="color:var(--${l.u?'green':'red'})">${l.pnl}</td><td>${l.wr}</td><td>${l.tr}</td><td>${l.vol}</td></tr>`
-).join('');
-
-// ── NAVIGATION ────────────────────────────────────────────────
-function showPage(p, el){
-  document.querySelectorAll('.page').forEach(x => x.classList.remove('on'));
-  document.getElementById('page-'+p).classList.add('on');
-  document.querySelectorAll('.nl').forEach(x => x.classList.remove('on'));
-  if(el) el.classList.add('on');
-}
-function switchBtm(t, el){
-  document.querySelectorAll('.bt').forEach(b => b.classList.remove('on')); el.classList.add('on');
-  ['positions','orders','history'].forEach(x => {
-    document.getElementById('btm-'+x).style.display = x===t ? 'block' : 'none';
-  });
-}
-function copyC(){
-  navigator.clipboard.writeText(CONTRACT)
-    .then(()=>toast('📋 Contract copied: '+CONTRACT,'info'))
-    .catch(()=>toast('Contract: '+CONTRACT,'info'));
-}
-
-// ── INIT ──────────────────────────────────────────────────────
-document.getElementById('cTime').textContent = new Date().toLocaleTimeString();
-updateBadge();
-drawChart();
-updateOB();
-setInterval(drawChart, 3000);
-window.addEventListener('resize', drawChart);
+init();
 </script>
 </body>
 </html>

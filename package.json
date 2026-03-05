@@ -15,7 +15,8 @@
     "test:ci": "asp --config as-pect.config.js --summary --no-logo",
     "build:tontine": "asc src/index.ts --target tontine --measure --uncheckedBehavior never",
     "build:bonds": "asc src/index.ts --target bonds --measure --uncheckedBehavior never",
-    "build:perpforge": "asc src/index.ts --target perpforge --measure --uncheckedBehavior never"
+    "build:perpforge": "asc src/index.ts --target perpforge --measure --uncheckedBehavior never",
+    "build:vebtcgauge": "asc src/index.ts --target vebtcgauge --config asconfig.json"
   },
   "author": "BlobMaster41",
   "license": "MIT",
